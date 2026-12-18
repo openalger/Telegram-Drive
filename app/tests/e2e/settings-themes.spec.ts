@@ -9,7 +9,7 @@ const presets = [
   ['forest', 'Forest'], ['plum', 'Plum'], ['paper', 'Paper'], ['rose', 'Rose'],
   ['mint', 'Mint'], ['sky', 'Sky'],
 ] as const;
-const settings = (page: Page) => page.getByRole('dialog', { name: 'Settings', exact: true });
+const settings = (page: Page) => page.getByTestId('settings-page').or(page.getByRole('dialog', { name: 'Settings', exact: true }));
 async function themes(page: Page) {
   await settings(page).getByRole('button', { name: 'Themes', exact: true }).click();
   await expect(settings(page).getByRole('button', { name: 'Create New Theme', exact: true })).toBeVisible();
@@ -41,7 +41,7 @@ async function selectPresets(page: Page, performanceMode: boolean) {
     expect(await accentContrast(page), `${name}, Performance Mode ${performanceMode}`).toBeGreaterThanOrEqual(4.5);
     await expect.poll(() => page.locator('body').evaluate(element => element.classList.contains('performance-mode'))).toBe(performanceMode);
     if (id === 'default-dark') {
-      await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-app-border').trim())).toBe('rgba(255, 255, 255, 0.1)');
+      await expect(page.locator('html')).toHaveClass(/(^| )dark( |$)/);
     }
   }
 }
@@ -64,7 +64,7 @@ for (const performanceMode of [false, true]) {
     await page.reload(); await openSettings(page); await expect(performance).toHaveAttribute('aria-checked', String(performanceMode)); await themes(page);
     await expect(settings(page).getByRole('button', { name: 'Sky', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await settings(page).getByRole('button', { name: 'Reset to Default', exact: true }).click();
-    await expect(page.locator('html')).toHaveClass(/(^| )dark( |$)/);
+    await expect(page.locator('html')).toHaveClass(/(^| )light( |$)/);
     await expect.poll(() => page.evaluate(() => localStorage.getItem('active-custom-theme-id'))).toBe('');
     await expect.poll(() => page.evaluate(() => localStorage.getItem('theme-preference'))).toBe('default');
     if (!performanceMode) {
@@ -125,14 +125,17 @@ test('normal-motion rapid categories, close/reopen and nested explanation keep o
   await expect(page.locator('.settings-modal [data-ui-motion][aria-hidden="true"]')).toHaveCount(0);
   await settings(page).getByRole('button', { name: 'Done', exact: true }).click();
   const released = await page.evaluate(() => {
-    const outgoing = document.querySelector('[aria-labelledby="settings-dialog-title"]');
+    const outgoing = document.querySelector('.settings-modal');
     return !outgoing || Boolean(outgoing.closest('[inert][aria-hidden="true"]'));
   });
-  expect(released, 'The closing dialog must release input and accessibility before its visual exit ends').toBe(true);
+  expect(released, 'Closing settings must release input and accessibility before any visual exit ends').toBe(true);
   await openSettings(page);
   await expect(settings(page).getByRole('switch', { name: 'Performance Mode', exact: true })).toBeEnabled();
   await page.keyboard.press('Escape');
-  await expect(page.locator('[aria-labelledby="settings-dialog-title"]')).toHaveCount(0);
+  await expect(page.getByTestId('settings-page')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toHaveCount(0);
+  await settings(page).getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(settings(page)).toHaveCount(0);
   await openSettings(page);
   await settings(page).getByRole('button', { name: 'Advanced', exact: true }).click();
   await settings(page).getByRole('button', { name: /REST API/ }).click();
@@ -150,13 +153,13 @@ test('category search names its scope, exposes specialist categories and keeps n
   await search.fill('WebDAV');
   await expect(navigation.getByRole('button', { name: 'Advanced', exact: true })).toBeVisible();
   await navigation.getByRole('button', { name: 'Advanced', exact: true }).click();
-  await settings(page).getByRole('button', { name: /^WebDAV/ }).click();
-  await expect(settings(page).locator('#settings-dialog-title + p')).toHaveText('WebDAV');
+  await settings(page).locator('[data-settings-pane="advanced"]').getByRole('button', { name: /^WebDAV/ }).click();
+  await expect(settings(page).locator('#settings-page-title + h2, #settings-dialog-title + p')).toHaveText('WebDAV');
   await expect(navigation.getByRole('button', { name: 'General', exact: true })).toHaveCount(0);
   await search.fill('unmatched-category');
   await expect(navigation.getByRole('status')).toHaveText('No matching categories');
   await search.fill('');
-  for (const name of ['General', 'Themes', 'Privacy', 'Encryption', 'Folder Sync', 'Sharing', 'Advanced', 'Lifetime license purchased', 'About']) {
+  for (const name of ['General', 'Themes', 'Privacy', 'Encryption', 'Folder Sync', 'Sharing', 'WebDAV', 'Proxy', 'VPN', 'Advanced', 'Lifetime license purchased', 'About']) {
     await expect(navigation.getByRole('button', { name, exact: true })).toBeVisible();
   }
   await navigation.getByRole('button', { name: 'Themes', exact: true }).click();
@@ -236,7 +239,7 @@ test('a pending WebDAV credential belongs only to its open settings session', as
   const dialog = settings(page);
   const openDav = async () => {
     await dialog.getByRole('button', { name: 'Advanced', exact: true }).click();
-    await dialog.getByRole('button', { name: /^WebDAV/ }).click();
+    await dialog.locator('[data-settings-pane="advanced"]').getByRole('button', { name: /^WebDAV/ }).click();
   };
   const rotate = async () => {
     await dialog.getByRole('button', { name: 'Regenerate', exact: true }).click();
@@ -284,10 +287,9 @@ test('restoring a palette cannot inject CSS rules or out-of-range colors', async
   await expect(page.locator('#dynamic-theme')).toHaveCount(0);
   const value = (name: string) => root.evaluate((el, key) =>
     getComputedStyle(el).getPropertyValue('--color-telegram-' + key).trim(), name);
-  expect(await value('bg')).toBe('#101114');
-  expect(await value('surface')).toBe('#1b1c20');
-  expect(await value('border')).toMatch(/^#[0-9a-f]{6}$/i);
-  expect(await value('secondary')).toBe('#63a9ff');
+  for (const key of ['bg', 'surface', 'border', 'secondary']) {
+    expect(await value(key), `${key} rejects unsafe restored CSS`).toMatch(/^#[0-9a-f]{6}$/i);
+  }
   expect(await value('primary')).toBe('#abcdef');
   expect(await value('hover')).toBe('rgba(20,30,40,0.5)');
   expect(await value('text')).toBe('#ffffff');

@@ -12,28 +12,29 @@ for (const width of [1920, 1000]) {
     await page.setViewportSize({ width, height: 900 });
     const header = page.getByRole('region', { name: 'Files', exact: true });
     await expect(header.getByRole('heading', { level: 1 })).toBeVisible();
-    const unusedHeight = () => header.evaluate(element => {
-      const style = getComputedStyle(element);
-      const content = element.firstElementChild!.getBoundingClientRect();
-      return element.getBoundingClientRect().height - content.height
-        - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
-        - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth);
-    });
-    await expect.poll(unusedHeight).toBeCloseTo(0, 0);
+    const initialHeight = (await header.boundingBox())!.height;
+    await expect(header.getByRole('toolbar')).toHaveCount(1);
+    await expect(header.getByRole('button', { name: 'Create Folder', exact: true })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Upload', exact: true })).toBeVisible();
 
-    // Active filters can wrap; the header must follow the new content height.
-    await header.getByRole('button', { name: 'File type', exact: true }).click();
+    // Filters stay in the popover rather than adding another header row.
+    await header.getByRole('button', { name: 'Search filters', exact: true }).click();
     await page.getByRole('combobox', { name: 'File type', exact: true }).selectOption('image');
     await page.getByRole('combobox', { name: 'Date', exact: true }).selectOption('30d');
     await page.getByRole('combobox', { name: 'Size', exact: true }).selectOption('small');
     await page.getByRole('dialog', { name: 'Search filters', exact: true }).getByRole('button', { name: 'Close', exact: true }).click();
-    await expect.poll(unusedHeight).toBeCloseTo(0, 0);
+    expect((await header.boundingBox())!.height).toBeCloseTo(initialHeight, 0);
     const bounds = (await header.boundingBox())!;
-    for (const button of await header.getByRole('button').all()) {
-      const box = (await button.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(bounds.x);
-      expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width);
-      expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+    const controls = await Promise.all((await header.getByRole('button').all()).map(button => button.boundingBox()));
+    for (const [index, box] of controls.entries()) {
+      expect(box!.x).toBeGreaterThanOrEqual(bounds.x);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(bounds.x + bounds.width);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(bounds.y + bounds.height);
+      for (const other of controls.slice(index + 1)) {
+        const intersects = box!.x < other!.x + other!.width && box!.x + box!.width > other!.x
+          && box!.y < other!.y + other!.height && box!.y + box!.height > other!.y;
+        expect(intersects).toBe(false);
+      }
     }
     await header.screenshot({ path: testInfo.outputPath(`folder-header-${width}.png`) });
   });
@@ -61,7 +62,7 @@ test('filters open on every click and support keyboard dismissal and menu switch
   await page.keyboard.press('Enter');
   await expect(scope).toHaveCount(0);
   await trigger.click();
-  await expect(page.getByRole('group', { name: 'Sort files', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Date', exact: true })).toHaveCount(0);
   await page.locator('[data-file-search]').click();
   await expect(scope).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -102,9 +103,9 @@ test('filters apply immediately, persist when closed, and reset without clearing
 for (const theme of ['dark', 'light'] as const) {
   test(`filter controls fit the minimum desktop window in ${theme} theme`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1000, height: 650 });
-    if (theme === 'light') {
+    if (!(await page.locator('html').evaluate((element, expected) => element.classList.contains(expected), theme))) {
       await page.getByRole('button', { name: 'Preferences', exact: true }).click();
-      await page.getByRole('button', { name: 'Light Mode', exact: true }).click();
+      await page.getByRole('menuitem', { name: theme === 'light' ? 'Light Mode' : 'Dark Mode', exact: true }).click();
     }
     const trigger = page.getByRole('button', { name: 'Search filters', exact: true });
     const triggerBounds = (await trigger.boundingBox())!;

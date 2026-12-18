@@ -32,7 +32,7 @@ async function emitStatus(page: Page, status: SyncStatus) {
 
 async function syncSettings(page: Page) {
   await openSettings(page);
-  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+  const settings = page.getByTestId('settings-page');
   await settings.getByRole('button', { name: 'Folder Sync', exact: true }).click();
   return settings;
 }

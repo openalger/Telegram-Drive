@@ -319,7 +319,7 @@ export function ArchiveViewerModal({
 
     return (
         <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-app-overlay p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-app-canvas"
             onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
         >
             {/* Arrow navigation buttons */}
@@ -348,7 +348,7 @@ export function ArchiveViewerModal({
                 aria-modal="true"
                 aria-label={`Archive contents: ${sanitizeDisplayName(file.name)}`}
                 tabIndex={-1}
-                className="quiet-raised flex max-h-[82vh] w-[min(640px,calc(100vw-2rem))] flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                className="flex h-full w-full flex-col overflow-hidden bg-app-surface text-app-text"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header */}

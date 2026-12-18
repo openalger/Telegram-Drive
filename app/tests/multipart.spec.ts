@@ -120,7 +120,7 @@ async function submitSecret(page: Page) {
 }
 async function picker(page: Page, name: string) {
     await page.getByRole('group', { name, exact: true }).click({ button: 'right' });
-    await page.getByRole('button', { name: 'Move to Folder', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Move to Folder', exact: true }).click();
     return page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Photos', exact: true }) });
 }
 
@@ -135,9 +135,9 @@ test('multipart cards show logical size and part count, withholding locked field
     await expect(placeholder).not.toContainText('parts');
     await expect(placeholder).not.toContainText('700 KB');
     await card.click({ button: 'right' });
-    await expect(page.getByRole('button', { name: 'Move to Folder', exact: true })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Move to Folder', exact: true })).toBeVisible();
     for (const label of ['Rename', 'Copy Telegram Link', 'Share Link']) {
-        await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(0);
+        await expect(page.getByRole('menuitem', { name: label, exact: true })).toHaveCount(0);
     }
 });
 
@@ -181,14 +181,15 @@ test('dual-slot copy preserves source and passphrase move uses a fresh single-us
 
 test('canceling a multipart bulk delete leaves the ordinary file untouched', async ({ page }) => {
     await launch(page);
-    await page.getByRole('button', { name: 'Select Holiday saved photo.jpg', exact: true }).click();
-    await page.getByRole('button', { name: 'Select ' + locked.name, exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Select Holiday saved photo.jpg', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Select ' + locked.name, exact: true }).click();
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await page.getByRole('dialog', { name: 'Delete Files' }).getByRole('button', { name: 'Delete All' }).click();
     await pin(page).getByRole('button', { name: 'Cancel' }).click();
     expect(await calls(page, 'cmd_manage_multipart')).toHaveLength(0);
     expect(await nativeCalls(page, 'cmd_delete_file')).toHaveLength(0);
-    await page.getByRole('button', { name: 'Delete ' + locked.name, exact: true }).click();
+    await page.getByRole('button', { name: 'Actions for ' + locked.name, exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
     await page
         .getByRole('dialog', { name: 'Delete File', exact: true })
         .getByRole('button', { name: 'Delete', exact: true })
@@ -209,7 +210,7 @@ test('canceling a multipart bulk delete leaves the ordinary file untouched', asy
 
 test('personal copies of protected multipart files require explicit plaintext consent', async ({ page }) => {
     await launch(page);
-    await page.getByRole('button', { name: 'Your library', exact: true }).click();
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
     const hub = page.getByTestId('workspace-hub');
     await hub.getByRole('button', { name: 'Select ' + locked.name, exact: true }).click();
     await hub.getByRole('button', { name: 'Prepare offline pack', exact: true }).click();
@@ -236,7 +237,7 @@ test('personal copies of protected multipart files require explicit plaintext co
 
 test('cleanup retries a recorded move after the source manifest disappeared', async ({ page }) => {
     await launch(page);
-    await page.getByRole('button', { name: 'Your library', exact: true }).click();
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
     const hub = page.getByTestId('workspace-hub');
     await hub.getByRole('button', { name: 'Cleanup', exact: true }).click();
     const intent = hub.getByRole('article').filter({ hasText: 'TDMP1' }).filter({ hasText: '76' });
@@ -283,7 +284,7 @@ test('locking the vault closes a protected multipart player and removes the priv
 
 test('batch export explains passphrase limits and still accepts an unlocked vault selection', async ({ page }) => {
     await launch(page, true);
-    await page.getByRole('button', { name: 'Your library', exact: true }).click();
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
     const hub = page.getByTestId('workspace-hub');
     const choose = (name: string) => hub.getByRole('button', { name: 'Select ' + name, exact: true }).click();
     const exportBatch = async () => {

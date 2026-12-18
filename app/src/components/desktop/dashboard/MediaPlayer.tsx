@@ -220,9 +220,10 @@ function NativeMediaPlayer({
     }, [containerRef, onNext, onPrev, toggleFullscreen]);
 
     return (
-        <div className={`viewer-overlay fixed inset-0 z-[200] animate-in fade-in duration-150 ${isFullscreen ? 'p-0' : 'flex items-center justify-center p-4'}`} onClick={onClose}>
-            <div ref={containerRef} role="dialog" aria-modal="true" aria-label={sanitizeDisplayName(file.name)} tabIndex={-1} className={`relative ${isFullscreen ? 'w-full h-full' : 'media-viewer-shell w-full max-w-6xl flex flex-col items-center'}`} onClick={e => e.stopPropagation()}>
-                <div className={`viewer-toolbar z-30 ${isFullscreen ? 'absolute end-4 top-4' : 'relative mb-2 self-end shrink-0'}`}>
+        <div className={`viewer-overlay fixed inset-0 z-[200] ${isFullscreen ? 'p-0' : 'flex items-center justify-center'}`} onClick={onClose}>
+            <div ref={containerRef} role="dialog" aria-modal="true" aria-label={sanitizeDisplayName(file.name)} tabIndex={-1} className={`relative ${isFullscreen ? 'w-full h-full' : 'media-viewer-shell flex h-full w-full flex-col items-center'}`} onClick={e => e.stopPropagation()}>
+                <div className={`viewer-toolbar z-30 ${isFullscreen ? 'absolute end-4 top-4' : 'relative w-full shrink-0 justify-end rounded-none border-b border-viewer-border px-4 py-3'}`}>
+                    {!isFullscreen && <span className="me-auto min-w-0 truncate text-sm font-medium text-viewer-text"><bdi dir="auto">{sanitizeDisplayName(file.name)}</bdi></span>}
                     <button
                         onClick={toggleFullscreen}
                         className="viewer-control"
@@ -284,8 +285,8 @@ function NativeMediaPlayer({
                             className="w-full h-full object-contain"
                         />
                     ) : isAudio ? (
-                        <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-telegram-primary/20 to-black">
-                            <div className={`${isFullscreen ? 'w-32 h-32 mb-8' : 'media-viewer-audio-art'} rounded-full bg-telegram-surface flex items-center justify-center shadow-xl animate-pulse-slow`}>
+                        <div className="flex h-full w-full flex-col items-center justify-center bg-viewer-canvas">
+                            <div className={`${isFullscreen ? 'w-32 h-32 mb-8' : 'media-viewer-audio-art'} rounded-xl bg-viewer-surface flex items-center justify-center`}>
                                 <svg xmlns="http://www.w3.org/2000/svg" className="w-1/2 h-1/2 text-telegram-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
                             </div>
                             <audio ref={playback.attachMedia} src={streamUrl} controls autoPlay className="w-full max-w-md" />
@@ -296,7 +297,6 @@ function NativeMediaPlayer({
                 </div>
 
                 {!isFullscreen && <div className="media-viewer-file-info w-full text-start">
-                    <h3 className="truncate text-ui font-medium text-white" title={sanitizeDisplayName(file.name)}><bdi dir="auto">{sanitizeDisplayName(file.name)}</bdi></h3>
                     <p className="text-metadata text-white/45">
                         {i18n.t(localPath ? 'playback.offline_source' : 'playback.remote_source')}
                         {typeof currentIndex === 'number' && typeof totalItems === 'number' && totalItems > 0 && (

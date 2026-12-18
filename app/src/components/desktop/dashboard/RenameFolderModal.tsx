@@ -1,8 +1,8 @@
 import { sanitizeDisplayName } from '../../../utils/displayName';
-import { useState, useRef, useEffect, useId } from 'react';
+import { useState, useRef, useId } from 'react';
 import { Pencil, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useModalFocus } from '../../../hooks/useModalFocus';
+import { Dialog, DialogContent, DialogTitle } from '../../ui/Dialog';
 
 interface RenameFolderModalProps {
     folderId: number;
@@ -18,12 +18,7 @@ export function RenameFolderModal({ folderId, currentName, onRename, onClose }: 
     const panelRef = useRef<HTMLDivElement>(null);
     const titleId = useId();
     const { t } = useTranslation();
-    useModalFocus(panelRef, onClose);
 
-    useEffect(() => {
-        inputRef.current?.focus();
-        inputRef.current?.select();
-    }, []);
 
     const handleSubmit = async () => {
         if (isSubmitting) return;
@@ -46,44 +41,39 @@ export function RenameFolderModal({ folderId, currentName, onRename, onClose }: 
         if (e.key === 'Enter') {
             e.preventDefault();
             handleSubmit();
-        } else if (e.key === 'Escape') {
-            onClose();
         }
     };
 
     return (
-        <div
-            className="fixed inset-0 z-[250] flex items-center justify-center bg-black/50 backdrop-blur-sm"
-            onClick={onClose}
-        >
+        <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+            <DialogContent asChild showCloseButton={false} onOpenAutoFocus={event => { event.preventDefault(); inputRef.current?.focus(); inputRef.current?.select(); }}>
             <div
                 ref={panelRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={titleId}
                 tabIndex={-1}
-                className="bg-telegram-surface border border-telegram-border rounded-xl w-[360px] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+                className="quiet-raised ui-enter w-[min(400px,calc(100vw-2rem))] overflow-hidden"
                 onClick={e => e.stopPropagation()}
             >
-                {/* Header */}
-                <div className="p-4 border-b border-telegram-border flex items-center justify-between">
-                    <h3 id={titleId} className="text-telegram-text font-medium flex items-center gap-2">
-                        <Pencil className="w-4 h-4 text-blue-400" />
+                <div className="flex items-center justify-between border-b border-app-border-subtle bg-app-sidebar px-5 py-3.5">
+                    <DialogTitle id={titleId} className="flex items-center gap-2 text-base font-semibold text-app-text">
+                        <Pencil className="h-4 w-4 text-app-text-secondary" />
                         {t('files.rename_folder')}
-                    </h3>
+                    </DialogTitle>
                     <button
+                        type="button"
                         aria-label={t('common.close')}
                         onClick={onClose}
-                        className="text-telegram-subtext hover:text-telegram-text transition-colors"
+                        className="quiet-control flex h-8 w-8 cursor-pointer items-center justify-center text-app-text-secondary hover:text-app-text"
                         disabled={isSubmitting}
                     >
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
-                {/* Body */}
-                <div className="p-4 space-y-3">
-                    <div className="text-sm text-telegram-subtext">
+                <div className="space-y-3 p-5">
+                    <div className="text-metadata leading-relaxed text-app-text-secondary">
                         {t('files.enter_new_name', { name: currentName })}
                     </div>
                     <input
@@ -94,30 +84,32 @@ export function RenameFolderModal({ folderId, currentName, onRename, onClose }: 
                         onChange={e => setName(e.target.value)}
                         onKeyDown={handleKeyDown}
                         maxLength={100}
-                        className="w-full bg-telegram-bg border border-telegram-border rounded-lg px-3 py-2 text-sm text-telegram-text placeholder:text-telegram-subtext/50 focus:outline-none focus:ring-2 focus:ring-telegram-primary/50 focus:border-telegram-primary/50 transition-all"
+                        className="quiet-control h-10 w-full border border-app-border bg-app-surface-sunken px-3 text-ui text-app-text outline-none placeholder:text-app-text-tertiary focus:border-app-accent"
                         placeholder={t('files.folder_name')}
                         disabled={isSubmitting}
                     />
                 </div>
 
-                {/* Footer */}
-                <div className="p-4 border-t border-telegram-border flex justify-end gap-2 bg-telegram-hover/10">
+                <div className="flex justify-end gap-2.5 border-t border-app-border-subtle bg-app-sidebar/60 px-5 py-3.5">
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="px-4 py-2 text-sm font-medium text-telegram-subtext hover:text-telegram-text bg-telegram-hover/50 hover:bg-telegram-hover rounded-lg transition-colors"
+                        className="quiet-control h-9 cursor-pointer border border-app-border bg-app-surface px-3.5 text-ui font-medium text-app-text-secondary hover:text-app-text"
                         disabled={isSubmitting}
                     >
                         {t('common.cancel')}
                     </button>
                     <button
+                        type="button"
                         onClick={handleSubmit}
                         disabled={isSubmitting || !name.trim() || name.trim() === currentName}
-                        className="px-4 py-2 text-sm font-medium text-white bg-telegram-primary hover:bg-telegram-primary/90 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg transition-colors"
+                        className="quiet-control h-9 cursor-pointer bg-app-accent px-4 text-ui font-semibold text-app-accent-contrast hover:bg-app-accent-hover disabled:cursor-not-allowed disabled:opacity-45"
                     >
                         {isSubmitting ? t('files.renaming') : t('files.rename')}
                     </button>
                 </div>
             </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }

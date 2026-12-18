@@ -7,7 +7,7 @@ test('an incomplete update leaves the app usable and an install failure can be r
   await page.goto('/');
   await expect(page.getByText('Holiday folder photo.jpg', { exact: true })).toBeVisible({ timeout: 30_000 });
   await openSettings(page);
-  const settings = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Settings', exact: true }) });
+  const settings = page.getByTestId('settings-page');
   await expect(settings.getByRole('button', { name: 'Update & Restart', exact: true })).toBeVisible({ timeout: 15_000 });
   await page.evaluate(() => { (window as any).__desktopTest.incompleteDownload = true; });
   await settings.getByRole('button', { name: 'Update & Restart', exact: true }).click();

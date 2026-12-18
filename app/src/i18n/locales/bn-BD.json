@@ -93,7 +93,9 @@
     "download_folder_to": "ফোল্ডার এখানে ডাউনলোড করুন…",
     "upload_folder_picker": "আপলোডের ফোল্ডার বাছুন",
     "show_in_folder": "ফোল্ডারে দেখান",
-    "webdav_settings": "WebDAV সেটিংস"
+    "webdav_settings": "WebDAV সেটিংস",
+    "actions": "কাজ",
+    "default": "ডিফল্ট"
   },
   "existing_channel_help": {
     "title": "বিদ্যমান টেলিগ্রাম চ্যানেল ব্যবহার করুন",
@@ -506,7 +508,9 @@
     "drop_hint_other": "{{count}} ফাইল সারিতে ছেড়ে দিন",
     "drop_not_available": "ড্র্যাগ-এন্ড-ড্রপ অনুপলব্ধ৷",
     "drop_browser_help": "ফাইল ড্রপের জন্য ডেস্কটপ অ্যাপ ব্যবহার করুন, অথবা পরিবর্তে আপলোড ডায়ালগ খুলুন।",
-    "open_upload_dialog": "আপলোড ডায়ালগ খুলুন"
+    "open_upload_dialog": "আপলোড ডায়ালগ খুলুন",
+    "select": "নির্বাচন",
+    "deselect": "নির্বাচন বাতিল"
   },
   "archive": {
     "extract": "নির্যাস",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "প্রয়োজনীয় সেটিংস",
     "nav_security": "নিরাপত্তা ও গোপনীয়তা",
     "nav_connections": "সংযোগ",
-    "nav_support": "সহায়তা"
+    "nav_support": "সহায়তা",
+    "select": "নির্বাচন"
   },
   "recovery_copy": {
     "drill_required": "বাধ্যতামূলক পুনরুদ্ধার অনুশীলন",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "এই সংরক্ষিত সেশন, স্থানীয় ডেটাবেসগুলো ও ভল্ট স্থায়ীভাবে মুছবেন? আগে পুনরুদ্ধার বান্ডলের ব্যাকআপ নিন।",
     "remove_primary": "এই সংরক্ষিত সেশনটি সরাবেন? ডেটাবেসগুলো ও ভল্ট এই ডিভাইসেই থাকবে।",
     "sign_out": "এই অ্যাকাউন্ট থেকে লগ আউট করবেন? ডেটাবেসগুলো ও ভল্ট এই ডিভাইসেই থাকবে।"
+  },
+  "navigation": {
+    "library": "লাইব্রেরি",
+    "manage_groups": "গ্রুপ পরিচালনা",
+    "command_palette": "কমান্ড প্যালেট",
+    "application": "অ্যাপ নেভিগেশন",
+    "more_views": "আরও ফাইল ভিউ",
+    "group_color": "গ্রুপের রং {{color}}",
+    "group_save_failed": "গ্রুপ সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।"
   }
 }

@@ -106,11 +106,10 @@ test('all 24 built language catalogs load losslessly through the real applicatio
         });
         await desktopFixture(page,{settings:{language}});await page.goto(origin);
         await expect(page.locator('html')).toHaveAttribute('lang',language);
-        await expect(page.getByRole('button',{name:catalog.common.preferences,exact:true})).toBeVisible();
-        await page.getByRole('button',{name:catalog.common.preferences,exact:true}).click();
-        await page.getByRole('menu').getByRole('button',{name:catalog.common.preferences,exact:true}).click();
-        await expect(page.getByRole('dialog')).toBeVisible();
-        await expect(page.getByRole('dialog').getByRole('button',{name:catalog.settings.tab_encryption,exact:true})).toBeVisible();
+        await expect(page.getByRole('button',{name:catalog.common.settings,exact:true})).toBeVisible();
+        await page.locator('[data-app-page="settings"]').click();
+        await expect(page.getByTestId('settings-page')).toBeVisible();
+        await expect(page.getByTestId('settings-page').getByRole('button',{name:catalog.settings.tab_encryption,exact:true})).toBeVisible();
         {
           await expect.poll(()=>packets.filter(packet=>packet.format==='td-locale-v3').length).toBe(language==='en'?1:2);
           const keys=packets.find(packet=>packet.format==='td-keys-v3');expect(keys).toBeTruthy();
@@ -140,19 +139,18 @@ test('all 24 built language catalogs load losslessly through the real applicatio
         await route.fulfill({response,body:JSON.stringify(packet)});delivered=true;
       });
       await desktopFixture(page,{settings:{language:'en'}});await page.goto(origin);
-      await page.getByRole('button',{name:'Preferences',exact:true}).click();
-      await page.getByRole('menu').getByRole('button',{name:'Preferences',exact:true}).click();
+      await page.locator('[data-app-page="settings"]').click();
       const choice=page.getByRole('combobox',{name:'Application Language',exact:true});
       await choice.selectOption('ar');
       await expect.poll(()=>delivered).toBe(true);await page.waitForLoadState('networkidle');
       // An invalid resource must not publish a partial bundle or hide the usable language.
-      await expect(page.getByRole('button',{name:'Preferences',exact:true})).toBeVisible();
+      await expect(page.getByRole('button',{name:'Settings',exact:true})).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('lang','en');
       expect((await nativeCalls(page,'cmd_set_native_language')).some(call=>call.args.language==='ar')).toBe(false);
       await page.unroute(resource);
       await choice.selectOption('en');await expect(page.locator('html')).toHaveAttribute('lang','en');
       await choice.selectOption('ar');
-      await expect(page.getByRole('button',{name:arabic.common.preferences,exact:true})).toBeVisible();
+      await expect(page.getByRole('button',{name:arabic.common.settings,exact:true})).toBeVisible();
       await expect.poll(async()=>{const calls=await nativeCalls(page,'cmd_set_native_language');return calls.at(-1)?.args.language;}).toBe('ar');
     } finally {await context.close();}
   } finally {await new Promise<void>((done,reject)=>server.close(error=>error?reject(error):done()));}

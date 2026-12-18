@@ -93,7 +93,9 @@
     "download_folder_to": "Tải thư mục xuống…",
     "upload_folder_picker": "Chọn thư mục để tải lên",
     "show_in_folder": "Hiện trong thư mục",
-    "webdav_settings": "Cài đặt WebDAV"
+    "webdav_settings": "Cài đặt WebDAV",
+    "actions": "Thao tác",
+    "default": "Mặc định"
   },
   "existing_channel_help": {
     "title": "Dùng một kênh Telegram hiện có",
@@ -506,7 +508,9 @@
     "drop_hint_other": "Thả để xếp {{count}} tệp vào hàng đợi",
     "drop_not_available": "Không thể kéo và thả",
     "drop_browser_help": "Hãy dùng ứng dụng máy tính để thả tệp hoặc mở hộp thoại tải lên.",
-    "open_upload_dialog": "Mở hộp thoại tải lên"
+    "open_upload_dialog": "Mở hộp thoại tải lên",
+    "select": "Chọn",
+    "deselect": "Bỏ chọn"
   },
   "archive": {
     "extract": "Giải nén",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "Cơ bản",
     "nav_security": "Bảo mật và quyền riêng tư",
     "nav_connections": "Kết nối",
-    "nav_support": "Hỗ trợ"
+    "nav_support": "Hỗ trợ",
+    "select": "Chọn"
   },
   "recovery_copy": {
     "drill_required": "Thử khôi phục bắt buộc",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "Xóa vĩnh viễn phiên đã lưu này, các cơ sở dữ liệu cục bộ và kho khóa? Hãy sao lưu gói khôi phục trước.",
     "remove_primary": "Xóa phiên đã lưu này? Các cơ sở dữ liệu và kho khóa vẫn còn trên thiết bị này.",
     "sign_out": "Đăng xuất khỏi tài khoản này? Các cơ sở dữ liệu và kho khóa vẫn còn trên thiết bị này."
+  },
+  "navigation": {
+    "library": "Thư viện",
+    "manage_groups": "Quản lý nhóm",
+    "command_palette": "Bảng lệnh",
+    "application": "Điều hướng ứng dụng",
+    "more_views": "Các chế độ xem tệp khác",
+    "group_color": "Màu nhóm {{color}}",
+    "group_save_failed": "Không thể lưu nhóm. Vui lòng thử lại."
   }
 }

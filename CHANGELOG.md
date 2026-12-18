@@ -1,3 +1,25 @@
+## [4.7.0] - 2026-12-19
+
+Telegram Drive 4.7.0 introduces a ground-up macOS 27-inspired spatial interface with an OS-adaptive frameless titlebar, detached floating workspace islands, and companion iOS 27 mobile navigation.
+
+### OS-Adaptive Frameless Window Chrome
+
+- Replaced the external OS window frame on desktop with a unified 52px interactive drag titlebar (`WindowTitlebar`) hosting the sidebar toggle, floating segmented application navigation (`Files` · `Library` · `Transfers` · `Settings`), centered Spotlight command capsule (`⌘K` / `Ctrl K`), and global theme/help actions.
+- **macOS**: Uses native `Overlay` titlebar style with hidden window title and a dedicated 72px traffic-light safe zone.
+- **Windows & Linux**: Switches to frameless native windows (`set_decorations(false)`) with OS-authentic Minimize, Maximize/Restore, and Close controls (Windows 11 Fluent geometry on Windows; Adwaita circular pills on Linux).
+
+### Spatial Workspace & Component Redesign
+
+- **Floating Islands & Material Depth**: Detached rounded sidebar island and main workspace stage framed over a soft tinted backdrop with 1px hairline strokes, top specular rims, and full light/dark + 15 custom theme compatibility (WCAG AA contrast verified across all screens).
+- **Files & Quick Look Inspector**: Compact folder header, stable-height contextual search/selection toolbar, inset Finder-grade file rows and gallery cards, and a resizable Quick Look details inspector.
+- **macOS System Settings & Transfers**: Colorful squircle category icons, grouped preference cards, segmented queue tabs, and fixed settings control search focus in full-page mode.
+- **Mobile Companion**: Translucent header, capsule folder selector, inline search + upload bar, rounded file cards, and a floating capsule bottom navigation dock verified down to 320px width with zero horizontal overflow.
+
+### Performance & Maintenance
+
+- Lazy-loaded folder group management and create-folder dialogs out of the initial desktop route bundle to keep all bundle budgets green.
+- Pruned oversized historical media bloat from repository history to keep git checkout lean (~9 MB `.git`).
+
 ## [4.6.0] - 2026-12-11
 
 Telegram Drive 4.6.0 adds multiple accounts, resumable uploads for files larger than 2 GB, and offline exports you can verify without signing in. This desktop update includes the changes since [v4.2.1](https://github.com/caamer20/Telegram-Drive/releases/tag/v4.2.1).

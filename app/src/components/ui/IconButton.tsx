@@ -25,11 +25,11 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       aria-label={label}
       title={label}
       className={cx(
-        'quiet-control inline-flex shrink-0 items-center justify-center border border-transparent disabled:opacity-45',
+        'quiet-control inline-flex shrink-0 cursor-pointer items-center justify-center border border-transparent disabled:cursor-not-allowed disabled:opacity-45',
         iconSizes[size],
         tone === 'danger'
           ? 'text-app-danger hover:bg-app-danger/10'
-          : 'text-app-text-secondary hover:text-app-text',
+          : 'text-app-text-secondary hover:bg-app-hover hover:text-app-text',
         className,
       )}
       {...props}

@@ -4,7 +4,7 @@ import { X, Globe, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { TelegramFolder } from '../../../types';
 import { toast } from 'sonner';
-import { useModalFocus } from '../../../hooks/useModalFocus';
+import { Dialog, DialogContent, DialogTitle } from '../../ui/Dialog';
 
 interface RemoteUploadModalProps {
     isOpen: boolean;
@@ -18,7 +18,6 @@ export function RemoteUploadModal({ isOpen, onClose, folders, onUpload }: Remote
     const [folderId, setFolderId] = useState<number | null>(null);
     const { t } = useTranslation();
     const panelRef = useRef<HTMLFormElement>(null);
-    useModalFocus(panelRef, onClose, isOpen);
 
     if (!isOpen) return null;
 
@@ -39,7 +38,8 @@ export function RemoteUploadModal({ isOpen, onClose, folders, onUpload }: Remote
     };
 
     return (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-app-overlay p-4 backdrop-blur-sm" onClick={onClose}>
+        <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose(); }}>
+            <DialogContent asChild showCloseButton={false}>
             <form
                 ref={panelRef}
                 role="dialog"
@@ -51,10 +51,10 @@ export function RemoteUploadModal({ isOpen, onClose, folders, onUpload }: Remote
                 onClick={e => e.stopPropagation()}
             >
                 <div className="flex items-center justify-between border-b border-app-border-subtle p-4">
-                    <h3 id="remote-upload-title" className="text-telegram-text font-medium flex items-center gap-2">
-                        <Globe className="w-5 h-5 text-telegram-primary" />
+                    <DialogTitle id="remote-upload-title" className="flex items-center gap-2 text-base font-semibold text-app-text">
+                        <Globe className="h-4 w-4 text-app-text-secondary" />
                         {t('files.remote_upload_url')}
-                    </h3>
+                    </DialogTitle>
                     <button type="button" onClick={onClose} aria-label={t('common.close')} className="text-telegram-subtext hover:text-telegram-text transition-colors">
                         <X className="w-5 h-5" />
                     </button>
@@ -65,6 +65,8 @@ export function RemoteUploadModal({ isOpen, onClose, folders, onUpload }: Remote
                         <label className="text-xs text-telegram-subtext font-medium">{t('files.remote_file_url')}</label>
                         <input
                             type="text"
+                            inputMode="url"
+                            aria-label={t('files.remote_file_url')}
                             placeholder="https://example.com/file.zip"
                             value={url}
                             onChange={e => setUrl(e.target.value)}
@@ -77,6 +79,7 @@ export function RemoteUploadModal({ isOpen, onClose, folders, onUpload }: Remote
                         <label className="text-xs text-telegram-subtext font-medium">{t('files.destination_folder')}</label>
                         <div className="relative">
                             <select
+                                aria-label={t('files.destination_folder')}
                                 value={folderId === null ? '' : folderId}
                                 onChange={e => setFolderId(e.target.value === '' ? null : Number(e.target.value))}
                                 className="appearance-none w-full bg-telegram-bg border border-telegram-border rounded-md pl-3 pr-8 py-1.5 text-sm text-telegram-text focus:outline-none focus:border-telegram-primary/50 transition cursor-pointer"
@@ -93,22 +96,23 @@ export function RemoteUploadModal({ isOpen, onClose, folders, onUpload }: Remote
                     </div>
                 </div>
 
-                <div className="flex justify-end gap-3 border-t border-app-border-subtle bg-app-surface-sunken/20 p-4">
+                <div className="flex justify-end gap-2.5 border-t border-app-border-subtle bg-app-sidebar/60 px-5 py-3.5">
                     <button
                         type="button"
                         onClick={onClose}
-                        className="px-4 py-2 rounded-lg border border-telegram-border hover:bg-telegram-hover text-telegram-text text-sm font-medium transition-all"
+                        className="quiet-control h-9 cursor-pointer border border-app-border bg-app-surface px-3.5 text-ui font-medium text-app-text-secondary hover:text-app-text"
                     >
                         {t('common.cancel')}
                     </button>
                     <button
                         type="submit"
-                        className="px-4 py-2 rounded-lg bg-telegram-primary hover:bg-telegram-primary/95 text-white text-sm font-medium transition-all shadow-md"
+                        className="quiet-control h-9 cursor-pointer bg-app-accent px-4 text-ui font-semibold text-app-accent-contrast hover:bg-app-accent-hover"
                     >
                         {t('files.start_upload')}
                     </button>
                 </div>
             </form>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }

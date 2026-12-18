@@ -36,9 +36,9 @@ export function AccountTrigger({ ownerId, collapsed, onLogout }: Props) {
     return <>
         <button type="button" aria-label={title} title={title} aria-haspopup="dialog"
             aria-expanded={open} onClick={() => setOpen(true)}
-            className="quiet-control flex h-9 w-full items-center justify-center gap-2 px-2 text-ui font-medium text-app-text">
-            <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {!collapsed && <bdi className="min-w-0 truncate">{name || t('accounts.title')}</bdi>}
+            className={`quiet-control flex h-7 w-full cursor-pointer items-center rounded-lg text-xs font-medium text-app-text-secondary hover:bg-app-hover hover:text-app-text ${collapsed ? 'justify-center' : 'gap-2 px-1.5'}`}>
+            <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {!collapsed && <bdi className="min-w-0 flex-1 truncate text-start">{name || t('accounts.title')}</bdi>}
         </button>
         {open && createPortal(
             <LazyFeatureBoundary>

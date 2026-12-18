@@ -1085,6 +1085,13 @@ pub fn run() {
                             error
                         })?;
                 app.manage(notifications);
+
+                #[cfg(any(target_os = "windows", target_os = "linux"))]
+                if let Some(window) = app.get_webview_window("main") {
+                    if let Err(error) = window.set_decorations(false) {
+                        log::warn!("Could not switch main window to frameless chrome: {error}");
+                    }
+                }
             }
 
             #[cfg(target_os = "android")]

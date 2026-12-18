@@ -295,9 +295,9 @@ export function PdfViewer({ file, onClose, onNext, onPrev, currentIndex, totalIt
     };
 
     return (
-        <div ref={viewerRef} role="dialog" aria-modal="true" aria-label={name} className="viewer-overlay fixed inset-0 z-[200] flex flex-col p-4 animate-in fade-in duration-150" onClick={onClose}>
+        <div ref={viewerRef} role="dialog" aria-modal="true" aria-label={name} className="viewer-overlay fixed inset-0 z-[200] flex flex-col" onClick={onClose}>
             {/* Header / Controls */}
-            <div className="pointer-events-none absolute inset-x-0 top-0 z-50 flex items-center justify-between px-4 pt-[calc(1rem+env(safe-area-inset-top))] md:px-6">
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-50 flex items-center justify-between gap-3 border-b border-viewer-border bg-viewer-surface px-4 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-6">
                 <div className="viewer-toolbar pointer-events-auto px-2">
                     <h3 className="max-w-[120px] truncate px-1 text-metadata font-medium text-white sm:max-w-xs" title={name}><bdi dir="auto">{name}</bdi></h3>
                     <button

@@ -270,6 +270,13 @@ export async function nativeCalls(page: Page, command: string) {
 }
 
 export async function openSettings(page: Page) {
-  await page.getByRole('button', { name: 'Preferences', exact: true }).click();
-  await page.getByRole('menu').getByRole('button', { name: 'Preferences', exact: true }).click();
+  await page.locator('[data-app-page="settings"]').click();
+  await page.getByTestId('settings-page').waitFor();
+}
+
+export async function openTransfers(page: Page, direction?: 'upload' | 'download') {
+  await page.locator('[data-app-page="transfers"]').click();
+  const center = page.getByTestId('transfer-center');
+  await center.waitFor();
+  if (direction) await center.getByRole('tab', { name: direction === 'upload' ? /^Uploads/ : /^Downloads/ }).click();
 }

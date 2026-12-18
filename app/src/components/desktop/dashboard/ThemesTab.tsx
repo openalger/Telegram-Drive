@@ -123,7 +123,7 @@ export function ThemesTab() {
                 </h3>
                 <div role="group" aria-label={t('common.theme')} className="grid grid-cols-2 gap-2 sm:grid-cols-4 rounded-container border border-app-border-subtle bg-app-surface-sunken/30 p-2">
                     {([
-                        ['default', Sparkles, t('common.default', { defaultValue: 'Default' })],
+                        ['default', Sparkles, t('common.default')],
                         ['system', Monitor, t('common.system')],
                         ['light', Sun, t('common.light_mode')],
                         ['dark', Moon, t('common.dark_mode')],
@@ -144,9 +144,6 @@ export function ThemesTab() {
                         </button>
                     ))}
                 </div>
-                <p className="text-xs leading-relaxed text-app-text-tertiary">
-                    Default restores the Quiet Utility theme. System follows your device, while presets and custom themes override these standard modes.
-                </p>
             </div>
 
             <div className="space-y-2">

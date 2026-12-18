@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { desktopFixture, nativeCalls } from './desktop-413-fixture';
+import { desktopFixture, nativeCalls, openTransfers } from './desktop-413-fixture';
 
 // All journeys use the shipped App/provider tree. Only native/Tauri transport
 // and Telegram responses are controlled; these are not real-transfer tests.
@@ -11,9 +11,10 @@ const transfer = (id: string, direction: 'upload' | 'download', status: string, 
   queuePosition: 0, createdAt: 1, updatedAt: 1, ...extra,
 });
 
-async function ready(page: Page) {
+async function ready(page: Page, transfers = false) {
   await page.goto('/');
   await expect(page.getByText('Holiday folder photo.jpg', { exact: true })).toBeVisible({ timeout: 30_000 });
+  if (transfers) await openTransfers(page);
 }
 
 test('desktop transfer sorting changes display order while preserving live transfers and file actions', async ({ page }) => {
@@ -32,20 +33,19 @@ test('desktop transfer sorting changes display order while preserving live trans
     transfer('download-new', 'download', 'downloading', { createdAt: 4000 }),
     transfer('download-old', 'download', 'paused', { createdAt: 500 }),
   ] });
-  await ready(page);
+  await ready(page, true);
   const center = page.getByTestId('transfer-center');
   const sort = center.getByRole('combobox', { name: 'Sort transfers', exact: true });
   const uploads = center.getByRole('region', { name: 'Uploads', exact: true });
   const downloads = center.getByRole('region', { name: 'Downloads', exact: true });
-  const uploadIds = () => uploads.locator('[data-testid^="transfer-row-"]').evaluateAll(rows => rows.map(row => row.getAttribute('data-testid')?.replace('transfer-row-', '')));
-  const downloadIds = () => downloads.locator('[data-testid^="transfer-row-"]').evaluateAll(rows => rows.map(row => row.getAttribute('data-testid')?.replace('transfer-row-', '')));
+  const uploadIds = async () => { await center.getByRole('tab', { name: /^Uploads/ }).click(); return uploads.locator('[data-testid^="transfer-row-"]').evaluateAll(rows => rows.map(row => row.getAttribute('data-testid')?.replace('transfer-row-', ''))); };
+  const downloadIds = async () => { await center.getByRole('tab', { name: /^Downloads/ }).click(); return downloads.locator('[data-testid^="transfer-row-"]').evaluateAll(rows => rows.map(row => row.getAttribute('data-testid')?.replace('transfer-row-', ''))); };
   await expect(sort.locator('option:checked')).toHaveText('Oldest to newest');
   await expect.poll(uploadIds).toEqual(['upload-old', 'upload-tie-b', 'upload-tie-a', 'legacy-tie-a', 'legacy-tie-z', 'upload-new', 'upload-invalid', 'upload-legacy']);
   await expect.poll(downloadIds).toEqual(['download-old', 'download-new']);
   const queueBefore = await page.evaluate(() => (window as any).__desktopTest.transfers);
   const transferCallsBefore = await page.evaluate(() => (window as any).__desktopTest.calls.filter((call: any) => call.command.startsWith('cmd_transfer_')));
-  await center.getByRole('button', { name: 'Close Transfers', exact: true }).focus();
-  await page.keyboard.press('Tab');
+  await sort.focus();
   await expect(sort).toBeFocused();
   // Native select type-ahead exercises keyboard selection without opening an OS popup.
   await page.keyboard.press('n');
@@ -56,11 +56,13 @@ test('desktop transfer sorting changes display order while preserving live trans
   expect(await page.evaluate(() => (window as any).__desktopTest.calls.filter((call: any) => call.command.startsWith('cmd_transfer_')))).toEqual(transferCallsBefore);
 
   await page.evaluate(() => (window as any).__desktopTest.upsertTransfer('upload-new', { progress: 70 }));
+  await center.getByRole('tab', { name: /^Uploads/ }).click();
   await expect(page.getByTestId('transfer-row-upload-new').getByRole('progressbar')).toHaveAttribute('aria-valuenow', '70');
   await page.getByTestId('transfer-row-upload-old').getByRole('button', { name: /Retry this file/ }).click();
   await expect(page.getByTestId('transfer-row-upload-old')).toContainText('Queued');
   expect((await nativeCalls(page, 'cmd_transfer_retry')).at(-1)?.args).toEqual({ id: 'upload-old', ownerId: '101' });
   await expect.poll(uploadIds).toEqual(['upload-new', 'upload-tie-a', 'upload-tie-b', 'legacy-tie-a', 'legacy-tie-z', 'upload-old', 'upload-invalid', 'upload-legacy']);
+  await center.getByRole('tab', { name: /^Downloads/ }).click();
   await page.getByTestId('transfer-row-download-new').getByRole('button', { name: /^Cancel/ }).click();
   await expect(page.getByTestId('transfer-row-download-new')).toContainText('Cancelled');
   expect((await nativeCalls(page, 'cmd_transfer_cancel')).at(-1)?.args).toEqual({ id: 'download-new', ownerId: '101' });
@@ -71,13 +73,15 @@ test('desktop transfer sorting changes display order while preserving live trans
     state.emit('transfer-upserted', job);
   });
   await expect.poll(uploadIds).toEqual(['upload-incoming', 'upload-new', 'upload-tie-a', 'upload-tie-b', 'legacy-tie-a', 'legacy-tie-z', 'upload-old', 'upload-invalid', 'upload-legacy']);
-  await center.getByRole('button', { name: 'Close Transfers', exact: true }).click();
-  await center.getByRole('button', { name: 'Open Transfers', exact: true }).click();
+  await page.locator('[data-app-page="files"]').click();
+  await openTransfers(page, 'upload');
   await expect(sort.locator('option:checked')).toHaveText('Newest to oldest');
   await sort.selectOption({ label: 'Oldest to newest' });
   await expect.poll(uploadIds).toEqual(['upload-old', 'upload-tie-b', 'upload-tie-a', 'legacy-tie-a', 'legacy-tie-z', 'upload-new', 'upload-incoming', 'upload-invalid', 'upload-legacy']);
 
+  await page.locator('[data-app-page="files"]').click();
   await page.getByRole('button', { name: 'Upload', exact: true }).click();
+  await openTransfers(page, 'upload');
   const batchRows = uploads.locator('p[title^="Batch "]');
   await expect(batchRows).toHaveText(picked);
   await page.evaluate(paths => (window as any).__desktopTest.emit('tauri://drag-drop', {
@@ -92,7 +96,7 @@ test('desktop transfer sorting changes display order while preserving live trans
 
 test('desktop verification with unknown progress shows its stage without a fabricated percentage', async ({ page }) => {
   await desktopFixture(page, { transfers: [transfer('verify-unknown', 'download', 'verifying', { progress: undefined })] });
-  await ready(page);
+  await ready(page, true);
   const row = page.getByTestId('transfer-row-verify-unknown');
   await expect(row).toContainText('Verifying file');
   await expect(row.getByRole('progressbar')).toHaveCount(0);
@@ -105,16 +109,17 @@ test('a failed or skipped transfer is not presented as completed work', async ({
     transfer('failed-upload', 'upload', 'failed', { error: 'Connection interrupted' }),
     transfer('kept-original', 'download', 'completed', { progress: 100, downloadOutcome: 'skipped' }),
   ] });
-  await ready(page);
+  await ready(page, true);
   const center = page.getByTestId('transfer-center');
   await expect(center.locator('header').first()).not.toContainText('Completed');
   await expect(center).toContainText('Needs attention');
+  await center.getByRole('tab', { name: /^Downloads/ }).click();
   await expect(page.getByTestId('transfer-row-kept-original')).toContainText('Skipped — existing file kept');
 });
 
 test('a download waiting through cooldown can still be paused and resumed at queue level', async ({ page }) => {
   await desktopFixture(page, { transfers: [transfer('download-cooldown', 'download', 'cooldown')] });
-  await ready(page);
+  await ready(page, true);
   const center = page.getByTestId('transfer-center');
   const row = page.getByTestId('transfer-row-download-cooldown');
   await expect(center.getByRole('button', { name: 'Pause Downloads', exact: true })).toBeVisible();
@@ -131,7 +136,7 @@ test('desktop transfer controls preserve queue direction, per-file cancellation,
     transfer('active-download', 'download', 'downloading', { progress: 45, transferredBytes: 450, totalBytes: 1000 }),
     transfer('failed-upload', 'upload', 'failed', { error: 'Connection interrupted' }),
   ] });
-  await ready(page);
+  await ready(page, true);
   const center = page.getByTestId('transfer-center');
   const upload = page.getByTestId('transfer-row-active-upload');
   const download = page.getByTestId('transfer-row-active-download');
@@ -139,13 +144,16 @@ test('desktop transfer controls preserve queue direction, per-file cancellation,
   await expect(failed.getByRole('button', { name: /^Cancel/ })).toHaveCount(0);
   await expect(upload.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '68');
   await expect(upload.getByRole('button', { name: /^Pause/ })).toHaveCount(0);
+  await center.getByRole('tab', { name: /^Uploads/ }).click();
   await upload.locator('summary').click();
   await expect(upload.locator('dl')).toContainText('Photos');
   await center.getByRole('button', { name: 'Pause Uploads', exact: true }).click();
   await expect(upload).toContainText('Paused');
+  await center.getByRole('tab', { name: /^Downloads/ }).click();
   await expect(download).toContainText('Downloading');
   expect((await nativeCalls(page, 'cmd_transfer_pause_all')).at(-1)?.args).toEqual({ direction: 'upload', ownerId: '101' });
   expect(await nativeCalls(page, 'cmd_transfer_pause')).toHaveLength(0);
+  await center.getByRole('tab', { name: /^Uploads/ }).click();
   await center.getByRole('button', { name: 'Resume Uploads', exact: true }).click();
   await expect(upload).toContainText('Queued');
   expect((await nativeCalls(page, 'cmd_transfer_resume_all')).at(-1)?.args).toEqual({ direction: 'upload', ownerId: '101' });
@@ -157,10 +165,11 @@ test('desktop transfer controls preserve queue direction, per-file cancellation,
   await expect(upload).toContainText('Cancelled');
   await expect(upload.getByRole('progressbar')).toHaveCount(0);
   expect((await nativeCalls(page, 'cmd_transfer_cancel')).at(-1)?.args).toEqual({ id: 'active-upload', ownerId: '101' });
+  await center.getByRole('tab', { name: /^Downloads/ }).click();
   await expect(download).toContainText('Downloading');
-  await center.getByRole('button', { name: 'Close Transfers', exact: true }).click();
-  await expect(upload).toHaveCount(0);
-  await center.getByRole('button', { name: 'Open Transfers', exact: true }).click();
+  await page.locator('[data-app-page="files"]').click();
+  await expect(upload).toBeHidden();
+  await openTransfers(page, 'upload');
   await expect(upload).toContainText('Cancelled');
   await page.evaluate(() => (window as any).__desktopTest.emit('transfer-upserted', {
     ...(window as any).__desktopTest.transfers.find((job: any) => job.id === 'active-upload'),
@@ -168,12 +177,14 @@ test('desktop transfer controls preserve queue direction, per-file cancellation,
   }));
   await expect(upload).toContainText('Cancelled');
   await center.getByRole('region', { name: 'Uploads', exact: true }).getByRole('button', { name: 'Clear', exact: true }).click();
-  await expect(upload).toHaveCount(0);
+  await expect(upload).toBeHidden();
+  await center.getByRole('tab', { name: /^Downloads/ }).click();
   await expect(download).toBeVisible();
   expect((await nativeCalls(page, 'cmd_transfer_clear_terminal')).at(-1)?.args).toEqual({ direction: 'upload', includeFailedAndCancelled: true, ownerId: '101' });
 });
 
-test('the folder header grows only for visible selection actions and existing view, sort, search and picker actions work', async ({ page }) => {
+test('selection replaces the file toolbar without moving files and existing view, sort, search and picker actions work', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 900 });
   await desktopFixture(page, { pickedUploadPaths: ['/fixtures/New file.txt'] });
   await ready(page);
   await page.getByRole('group', { name: 'Photos', exact: true }).getByText('Photos', { exact: true }).click();
@@ -184,11 +195,20 @@ test('the folder header grows only for visible selection actions and existing vi
   const before = (await file.boundingBox())!.y;
   await file.click();
   await expect(page.getByText('1 file selected', { exact: true })).toBeVisible();
-  const expanded = (await header.boundingBox())!.height;
-  expect(expanded).toBeGreaterThan(compact);
-  expect((await file.boundingBox())!.y - before).toBeCloseTo(expanded - compact, 0);
+  expect((await header.boundingBox())!.height).toBeCloseTo(compact, 0);
+  expect((await file.boundingBox())!.y).toBeCloseTo(before, 0);
+  await expect(header.getByRole('toolbar')).toHaveCount(1);
+  await expect(page.locator('[data-file-search]')).toHaveCount(0);
+  await expect(header.getByRole('button', { name: 'Sort files', exact: true })).toHaveCount(0);
   for (const name of ['Download', 'Move to...', 'Share', 'Clear', 'Delete']) {
     await expect(header.getByRole('button', { name, exact: true })).toBeVisible();
+  }
+  const selectionBounds = (await header.getByRole('toolbar').boundingBox())!;
+  const actionBounds = await Promise.all((await header.getByRole('toolbar').getByRole('button').all()).map(button => button.boundingBox()));
+  for (const [index, box] of actionBounds.entries()) {
+    expect(box!.x).toBeGreaterThanOrEqual(selectionBounds.x);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(selectionBounds.x + selectionBounds.width);
+    if (index > 0) expect(box!.x).toBeGreaterThanOrEqual(actionBounds[index - 1]!.x + actionBounds[index - 1]!.width);
   }
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
   await expect(page.getByText('1 file selected', { exact: true })).toBeHidden();
@@ -198,7 +218,7 @@ test('the folder header grows only for visible selection actions and existing vi
   await page.locator('[data-file-search]').fill('Holiday');
   await expect(file).toBeVisible();
   await page.getByRole('button', { name: 'Sort files', exact: true }).click();
-  await page.getByRole('group', { name: 'Sort files', exact: true }).getByRole('button', { name: 'Date', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Date', exact: true }).click();
   await page.locator('[data-file-search]').click();
   await page.getByRole('button', { name: 'Switch to Grid', exact: true }).click();
   await expect(page.getByRole('group', { name: 'Holiday folder photo.jpg', exact: true })).toBeVisible();
@@ -215,13 +235,14 @@ test('file filter shortcuts toggle the existing filter panel and keep its outsid
   await ready(page);
   const toolbar = page.getByRole('region', { name: 'Files', exact: true });
   const panel = page.getByRole('dialog', { name: 'Search filters', exact: true });
-  for (const name of ['File type', 'Date']) {
-    await toolbar.getByRole('button', { name, exact: true }).click();
+  const trigger = toolbar.getByRole('button', { name: 'Search filters', exact: true });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await trigger.click();
     await expect(panel).toBeVisible();
-    await toolbar.getByRole('button', { name, exact: true }).click();
+    await trigger.click();
     await expect(panel).toBeHidden();
   }
-  await toolbar.getByRole('button', { name: 'File type', exact: true }).click();
+  await trigger.click();
   await page.locator('[data-file-search]').click();
   await expect(panel).toBeHidden();
 });
@@ -244,10 +265,12 @@ test('focused toolbar controls handle Enter without opening the selected file', 
   await expect(renameFile).toHaveCount(0);
   await expect(fileActions).toBeFocused();
   expect(await nativeCalls(page, 'cmd_rename_file')).toHaveLength(0);
+  await page.getByRole('button', { name: es.files.clear_selection, exact: true }).click();
   await page.getByRole('button', { name: es.files.switch_grid, exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('group', { name: 'Holiday folder photo.jpg', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: es.viewer.close_preview, exact: true })).toHaveCount(0);
+  await page.getByRole('group', { name: 'Holiday folder photo.jpg', exact: true }).click();
   await page.getByRole('button', { name: es.files.move_to, exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -255,7 +278,7 @@ test('focused toolbar controls handle Enter without opening the selected file', 
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: es.files.folder_settings, exact: true }).click();
-  await page.getByRole('button', { name: es.files.rename, exact: true }).click();
+  await page.getByRole('menuitem', { name: es.files.rename, exact: true }).click();
   const renameFolder = page.getByRole('dialog', { name: es.files.rename_folder, exact: true });
   await expect(renameFolder.getByRole('textbox', { name: es.files.folder_name, exact: true })).toBeFocused();
   await renameFolder.getByRole('button', { name: es.common.close, exact: true }).click();

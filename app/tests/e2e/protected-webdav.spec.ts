@@ -4,9 +4,9 @@ import { desktopFixture, nativeCalls, openSettings } from './desktop-fixture';
 const label = 'Read protected files while unlocked';
 async function webDav(page: Page) {
     await openSettings(page);
-    const settings = page.getByRole('dialog').first();
+    const settings = page.getByTestId('settings-page');
     await settings.getByRole('button', { name: 'Advanced', exact: true }).click();
-    await settings.getByRole('button', { name: /^WebDAV/ }).click();
+    await settings.locator('[data-settings-pane="advanced"]').getByRole('button', { name: /^WebDAV/ }).click();
     return settings.getByRole('switch', { name: label });
 }
 
@@ -49,7 +49,7 @@ test('a local protected alias is hidden on lock, including an open editor and a 
     await page.goto('/');
     const edit = async (name: string, next: string) => {
         await page.getByRole('button', { name: 'Actions for ' + name }).click();
-        await page.getByRole('button', { name: 'Rename', exact: true }).click();
+        await page.getByRole('menuitem', { name: 'Rename', exact: true }).click();
         const dialog = page.getByRole('dialog', { name: 'Rename File' });
         await expect(dialog).toContainText('display name on this device');
         await dialog.getByRole('textbox').fill(next);
@@ -69,7 +69,7 @@ test('a local protected alias is hidden on lock, including an open editor and a 
     await expect(page.getByText('Protected file.tdenc', { exact: true })).toBeVisible();
     await page.evaluate(() => (window as any).__desktopTest.aliasControl.release());
     await page.getByRole('button', { name: 'Actions for Protected file.tdenc' }).click();
-    await expect(page.getByRole('button', { name: 'Rename', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('menuitem', { name: 'Rename', exact: true })).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText(/private-alias|late-alias|original-secret/);
     expect((await nativeCalls(page, 'cmd_rename_file')).map((call: any) => call.args)).toEqual([
         { ownerId: '101', messageId: 71, folderId: null, localOnly: true, newName: 'private-alias.txt' },

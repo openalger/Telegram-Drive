@@ -67,27 +67,26 @@ export function AdGateway({ onContinue }: AdGatewayProps) {
       role="dialog"
       aria-modal="true"
       aria-label={t('ads.sponsor_message')}
-      className="auth-gradient relative flex h-full w-full items-center justify-center overflow-hidden p-6 pt-[calc(1.5rem+env(safe-area-inset-top,24px))]"
+      className="relative flex h-full w-full flex-col overflow-y-auto bg-app-canvas text-app-text"
     >
-      <section className={`auth-glass w-full max-w-md rounded-overlay ${isMobile ? 'p-5' : 'p-8'}`}>
+      <header className="flex min-h-14 shrink-0 items-center gap-2.5 border-b border-app-border bg-app-surface px-5 pt-[env(safe-area-inset-top)]"><img src="/logo.svg" className="h-7 w-7" alt="" /><span className="text-sm font-semibold">{t('common.app_title')}</span></header>
+      <section className={`mx-auto my-auto w-full max-w-md ${isMobile ? 'px-5 py-10' : 'px-8 py-12'}`}>
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
-            <span className="sponsored-label">{t('ads.sponsored')}</span>
-            <h1 className="mt-4 text-balance text-app-title font-semibold tracking-[-0.01em] text-app-text">
+            <h1 className="text-2xl font-semibold tracking-tight text-app-text">
               {t('ads.sponsor_message')}
             </h1>
             <p className="mt-2 text-ui leading-relaxed text-app-text-secondary">
               {t('ads.browser_note')}
             </p>
           </div>
-          <img src="/logo.svg" className="h-11 w-11 shrink-0" alt={t('common.app_title')} />
         </div>
 
         <button
           type="button"
           onClick={() => void handleSponsor()}
           disabled={isOpening || hasOpened}
-          className={`quiet-control toolbar-upload-action flex w-full items-center justify-center gap-2 border border-transparent px-4 text-ui font-semibold text-app-accent-contrast disabled:opacity-55 ${isMobile ? 'h-11' : 'h-9'}`}
+          className={`quiet-control flex w-full items-center justify-center gap-2 border border-app-border bg-app-surface px-4 text-ui font-medium text-app-text hover:bg-app-hover disabled:opacity-55 ${isMobile ? 'h-11' : 'h-9'}`}
           aria-label={`${t('ads.sponsored')} — ${t('ads.browser_note')}`}
         >
           {isOpening ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ExternalLink className="h-4 w-4" aria-hidden="true" />}
@@ -98,7 +97,7 @@ export function AdGateway({ onContinue }: AdGatewayProps) {
           ref={continueButtonRef}
           type="button"
           onClick={() => void handleContinue()}
-          className={`quiet-control mt-3 flex w-full items-center justify-center gap-2 border border-app-border bg-app-surface-raised px-4 text-ui font-semibold text-app-text ${isMobile ? 'h-11' : 'h-9'}`}
+          className={`quiet-control mt-3 flex w-full items-center justify-center gap-2 bg-app-accent px-4 text-ui font-semibold text-app-accent-contrast hover:bg-app-accent-hover ${isMobile ? 'h-11' : 'h-9'}`}
         >
           {t('ads.continue_to_files')} <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
         </button>

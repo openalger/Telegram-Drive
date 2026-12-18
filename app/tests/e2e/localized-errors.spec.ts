@@ -36,9 +36,8 @@ test('Spanish sign-in explains an expired code and keeps the phone retry availab
 test('Spanish recovery explains a rejected bundle and allows safe verification again', async ({ page }) => {
   await desktopFixture(page, { vaultState: 'unlocked', encryptionReady: true, settings: { language: 'es' } });
   await page.goto('/');
-  await page.getByRole('button', { name: es.common.preferences, exact: true }).click();
-  await page.getByRole('menu').getByRole('button', { name: es.common.preferences, exact: true }).click();
-  const dialog = page.getByRole('dialog');
+  await page.locator('[data-app-page="settings"]').click();
+  const dialog = page.getByTestId('settings-page');
   await dialog.getByRole('button', { name: es.settings.tab_encryption, exact: true }).click();
   await page.evaluate(() => {
     const native = (window as any).__TAURI_INTERNALS__;
@@ -73,6 +72,7 @@ test('Spanish transfer errors use the native category and retry the original job
   await desktopFixture(page, { populatedTransfers: true, settings: { language: 'es' } });
   await page.goto('/');
   await expect(page.getByText('Holiday folder photo.jpg', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.locator('[data-app-page="transfers"]').click();
   await expect(page.getByTestId('transfer-row-upload-error')).toBeVisible();
   await page.evaluate(() => {
     const state = (window as any).__desktopTest;

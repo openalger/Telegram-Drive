@@ -60,7 +60,7 @@ export function useModalFocus(
         if (!suspendedRef.current) (preferred && available(preferred) ? preferred : focusable[0] ?? container).focus({ preventScroll: true });
 
         const handleKeyDown = (event: KeyboardEvent) => {
-            if (topModal() !== entry || suspendedRef.current) return;
+            if (topModal() !== entry || suspendedRef.current || container.closest('[inert], [aria-hidden="true"]')) return;
             if (event.key === 'Escape') {
                 event.preventDefault();
                 event.stopImmediatePropagation();

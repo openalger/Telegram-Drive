@@ -3,6 +3,7 @@ import { Check, Copy, Link, Loader2, Share2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { ShareLink } from '../../../services/shareLinks';
 import type { TelegramFile } from '../../../types';
+import { Dialog, DialogContent, DialogTitle } from '../../ui/Dialog';
 
 interface BulkShareResultsProps {
     links: ShareLink[];
@@ -16,21 +17,19 @@ interface BulkShareResultsProps {
 export function BulkShareResults({ links, loading, copied, onClose, onCopy, onShare }: BulkShareResultsProps) {
     const { t } = useTranslation();
     return (
-        <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm"
-            onClick={onClose}
-        >
+        <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+            <DialogContent asChild showCloseButton={false}>
             <div
-                className="bg-telegram-surface border border-telegram-border rounded-xl w-[500px] max-h-[70vh] shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150"
+                className="quiet-raised ui-enter flex max-h-[75vh] w-[min(500px,calc(100vw-2rem))] flex-col overflow-hidden"
                 onClick={e => e.stopPropagation()}
             >
-                <div className="p-4 border-b border-telegram-border flex items-center justify-between">
-                    <h3 className="text-telegram-text font-medium flex items-center gap-2">
-                        <Link className="w-5 h-5 text-telegram-primary" />
+                <div className="flex items-center justify-between border-b border-app-border-subtle bg-app-sidebar px-5 py-3.5">
+                    <DialogTitle className="flex items-center gap-2 text-base font-semibold text-app-text">
+                        <Link className="h-4 w-4 text-app-text-secondary" />
                         {t('common.action_count', { action: t('files.share_link'), count: links.length })}
-                    </h3>
-                    <button onClick={onClose} className="text-telegram-subtext hover:text-telegram-text">
-                        <X className="w-5 h-5" />
+                    </DialogTitle>
+                    <button type="button" onClick={onClose} aria-label={t('common.close')} className="quiet-control flex h-8 w-8 cursor-pointer items-center justify-center text-app-text-secondary hover:text-app-text">
+                        <X className="h-4 w-4" />
                     </button>
                 </div>
 
@@ -53,12 +52,14 @@ export function BulkShareResults({ links, loading, copied, onClose, onCopy, onSh
                                         <input
                                             type="text"
                                             readOnly
+                                            aria-label={t('common.action_name', { action: t('files.share_link'), name: sanitizeDisplayName(file.name) })}
                                             value={link}
                                             className="flex-1 bg-telegram-bg border border-telegram-border rounded-lg px-2.5 py-1.5 text-xs text-telegram-text focus:outline-none select-all truncate"
                                         />
                                         <button
                                             onClick={() => onCopy(link)}
-                                            className={`px-2.5 py-1.5 rounded-lg border flex items-center justify-center transition-all flex-shrink-0 ${
+                                            aria-label={t('common.action_name', { action: t('common.copy'), name: sanitizeDisplayName(file.name) })}
+                                            className={`px-2.5 py-1.5 rounded-lg border flex items-center justify-center transition-colors flex-shrink-0 ${
                                                 isCopied
                                                     ? 'bg-emerald-500 border-emerald-500 text-white'
                                                     : 'bg-telegram-hover border-telegram-border text-telegram-text hover:bg-white/10'
@@ -69,7 +70,8 @@ export function BulkShareResults({ links, loading, copied, onClose, onCopy, onSh
                                         {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
                                             <button
                                                 onClick={() => onShare(file, link)}
-                                                className="px-2.5 py-1.5 rounded-lg bg-telegram-primary/20 hover:bg-telegram-primary/30 text-telegram-primary border border-telegram-primary/30 transition-all flex items-center justify-center flex-shrink-0"
+                                                aria-label={t('common.action_name', { action: t('files.share'), name: sanitizeDisplayName(file.name) })}
+                                                className="px-2.5 py-1.5 rounded-lg bg-telegram-primary/20 hover:bg-telegram-primary/30 text-telegram-primary border border-telegram-primary/30 transition-colors flex items-center justify-center flex-shrink-0"
                                             >
                                                 <Share2 className="w-3.5 h-3.5" />
                                             </button>
@@ -88,6 +90,7 @@ export function BulkShareResults({ links, loading, copied, onClose, onCopy, onSh
                     {t("settings.done")}
                 </button>
             </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }

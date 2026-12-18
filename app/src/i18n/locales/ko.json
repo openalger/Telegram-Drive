@@ -93,7 +93,9 @@
     "download_folder_to": "폴더 다운로드 위치…",
     "upload_folder_picker": "업로드할 폴더 선택",
     "show_in_folder": "폴더에서 표시",
-    "webdav_settings": "WebDAV 설정"
+    "webdav_settings": "WebDAV 설정",
+    "actions": "작업",
+    "default": "기본값"
   },
   "existing_channel_help": {
     "title": "기존 텔레그램 채널 사용하기",
@@ -506,7 +508,9 @@
     "drop_hint_other": "{{count}}개 파일을 대기열에 추가하려면 놓으세요",
     "drop_not_available": "드래그 앤 드롭을 사용할 수 없습니다",
     "drop_browser_help": "파일을 놓으려면 데스크톱 앱을 사용하거나 업로드 대화 상자를 여세요.",
-    "open_upload_dialog": "업로드 대화 상자 열기"
+    "open_upload_dialog": "업로드 대화 상자 열기",
+    "select": "선택",
+    "deselect": "선택 해제"
   },
   "archive": {
     "extract": "압축 풀기",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "기본 설정",
     "nav_security": "보안 및 개인정보",
     "nav_connections": "연결",
-    "nav_support": "지원"
+    "nav_support": "지원",
+    "select": "선택"
   },
   "recovery_copy": {
     "drill_required": "필수 복구 테스트",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "저장된 세션, 로컬 데이터베이스 및 보관함을 영구적으로 삭제할까요? 먼저 복구 번들을 백업하세요.",
     "remove_primary": "저장된 세션을 삭제할까요? 데이터베이스와 보관함은 이 기기에 남습니다.",
     "sign_out": "이 계정에서 로그아웃할까요? 데이터베이스와 보관함은 이 기기에 남습니다."
+  },
+  "navigation": {
+    "library": "라이브러리",
+    "manage_groups": "그룹 관리",
+    "command_palette": "명령 팔레트",
+    "application": "앱 탐색",
+    "more_views": "다른 파일 보기",
+    "group_color": "그룹 색상 {{color}}",
+    "group_save_failed": "그룹을 저장하지 못했습니다. 다시 시도하세요."
   }
 }

@@ -93,7 +93,9 @@
     "download_folder_to": "فولڈر یہاں ڈاؤن لوڈ کریں…",
     "upload_folder_picker": "اپ لوڈ کے لیے فولڈر چنیں",
     "show_in_folder": "فولڈر میں دکھائیں",
-    "webdav_settings": "WebDAV ترتیبات"
+    "webdav_settings": "WebDAV ترتیبات",
+    "actions": "کارروائیاں",
+    "default": "پہلے سے طے شدہ"
   },
   "existing_channel_help": {
     "title": "ٹیلی گرام کا موجودہ چینل استعمال کریں",
@@ -506,7 +508,9 @@
     "drop_hint_other": "{{count}} فائلوں کو قطار میں چھوڑیں۔",
     "drop_not_available": "ڈریگ اینڈ ڈراپ دستیاب نہیں ہے۔",
     "drop_browser_help": "فائل ڈراپ کے لیے ڈیسک ٹاپ ایپ کا استعمال کریں، یا اس کے بجائے اپ لوڈ ڈائیلاگ کھولیں۔",
-    "open_upload_dialog": "اپ لوڈ ڈائیلاگ کھولیں۔"
+    "open_upload_dialog": "اپ لوڈ ڈائیلاگ کھولیں۔",
+    "select": "منتخب کریں",
+    "deselect": "انتخاب ختم کریں"
   },
   "archive": {
     "extract": "نکالنا",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "بنیادی ترتیبات",
     "nav_security": "سیکیورٹی اور رازداری",
     "nav_connections": "کنکشنز",
-    "nav_support": "معاونت"
+    "nav_support": "معاونت",
+    "select": "منتخب کریں"
   },
   "recovery_copy": {
     "drill_required": "بازیابی کی لازمی مشق",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "یہ محفوظ شدہ سیشن، مقامی ڈیٹابیس اور والٹ مستقل طور پر حذف کریں؟ پہلے ریکوری بنڈل کا بیک اپ لیں۔",
     "remove_primary": "یہ محفوظ شدہ سیشن ہٹائیں؟ ڈیٹابیس اور والٹ اسی ڈیوائس پر رہیں گے۔",
     "sign_out": "اس اکاؤنٹ سے لاگ آؤٹ کریں؟ ڈیٹابیس اور والٹ اسی ڈیوائس پر رہیں گے۔"
+  },
+  "navigation": {
+    "library": "لائبریری",
+    "manage_groups": "گروپس کا انتظام",
+    "command_palette": "کمانڈ پیلیٹ",
+    "application": "ایپ کی نیویگیشن",
+    "more_views": "فائل کے مزید منظر",
+    "group_color": "گروپ کا رنگ {{color}}",
+    "group_save_failed": "گروپ محفوظ نہیں ہو سکا۔ دوبارہ کوشش کریں۔"
   }
 }

@@ -24,9 +24,9 @@ class ChunkErrorBoundary extends Component<{ fallback: ReactNode; children: Reac
 
 export function LazyFeatureBoundary({ children, nonModal = false }: { children: ReactNode; nonModal?: boolean }) {
   const { t } = useTranslation();
-  const loading = nonModal ? null : (
+  const loading = nonModal ? <div role="status" className="flex min-h-16 flex-1 items-center justify-center gap-2 p-6 text-sm text-app-text-secondary"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{t('common.loading')}</div> : (
     <div className="fixed inset-0 z-[240] flex items-center justify-center bg-app-canvas/75 backdrop-blur-sm" role="status" aria-live="polite">
-      <div className="viewer-panel flex items-center gap-3 px-4 py-3 text-sm text-app-text">
+      <div className="quiet-raised flex items-center gap-3 px-4 py-3 text-sm text-app-text">
         <Loader2 className="h-4 w-4 animate-spin text-app-accent" aria-hidden="true" />
         {t('common.loading')}
       </div>
@@ -36,7 +36,7 @@ export function LazyFeatureBoundary({ children, nonModal = false }: { children: 
     <div role="alert" className={nonModal
       ? 'fixed bottom-4 end-4 z-50'
       : 'fixed inset-0 z-[240] flex items-center justify-center bg-app-canvas/80 p-4 backdrop-blur-sm'}>
-      <div className="viewer-panel max-w-sm p-5 text-center text-app-text">
+      <div className="quiet-raised max-w-sm p-5 text-center text-app-text">
         <p className="font-semibold">{t('common.operation_failed')}</p>
         <button type="button" className="quiet-control mt-4 inline-flex items-center gap-2 px-3 py-2 text-app-accent" onClick={() => window.location.reload()}>
           <RefreshCw className="h-4 w-4" aria-hidden="true" />

@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { desktopFixture, nativeCalls } from './desktop-fixture';
+import { desktopFixture, nativeCalls, openTransfers } from './desktop-fixture';
 
 for (const direction of ['upload', 'download'] as const) {
   test(`Clear finished removes completed, failed and cancelled ${direction}s without clearing live work`, async ({ page }) => {
     await desktopFixture(page, { populatedTransfers: true });
     await page.goto('/');
-    const center = page.getByRole('complementary', { name: 'Transfer activity', exact: true });
+    await openTransfers(page, direction);
+    const center = page.getByTestId('transfer-center');
     const original = `Fixture ${direction}.bin`;
     await expect(center.getByText(original, { exact: true })).toBeVisible();
 
@@ -39,7 +40,7 @@ for (const direction of ['upload', 'download'] as const) {
     }).click();
     const cancelledRow = center.locator('article').filter({ has: page.getByText(original, { exact: true }) });
     await expect(cancelledRow).toContainText('Cancelled');
-    const section = center.locator('section').filter({ has: page.getByText(direction === 'upload' ? 'Uploads' : 'Downloads', { exact: true }) });
+    const section = center.getByRole('region', { name: direction === 'upload' ? 'Uploads' : 'Downloads', exact: true });
     await section.getByRole('button', { name: 'Clear', exact: true }).click();
 
     for (const status of terminal) {
@@ -52,6 +53,7 @@ for (const direction of ['upload', 'download'] as const) {
       await expect(center.getByText(`clear-${direction}-${status}.bin`, { exact: true })).toBeVisible();
     }
     const otherDirection = direction === 'upload' ? 'download' : 'upload';
+    await center.getByRole('tab', { name: otherDirection === 'upload' ? /^Uploads/ : /^Downloads/ }).click();
     await expect(center.getByText(`Fixture ${otherDirection}.bin`, { exact: true })).toBeVisible();
     await expect(center.getByText(direction === 'upload' ? 'Fixture finished.bin' : 'Fixture retry.bin', { exact: true })).toBeVisible();
     expect((await nativeCalls(page, 'cmd_transfer_clear_terminal')).map(call => call.args)).toEqual([
@@ -60,6 +62,7 @@ for (const direction of ['upload', 'download'] as const) {
     const remaining = await page.evaluate(() => (window as any).__desktopTest.jobs.map((job: any) => job.id));
     expect(remaining).toContain(`clear-${direction}-foreign`);
     expect(remaining).toContain(`clear-${direction}-persisting`);
+    await center.getByRole('tab', { name: direction === 'upload' ? /^Uploads/ : /^Downloads/ }).click();
     await expect(center.getByText(`clear-${direction}-persisting.bin`, { exact: true })).toBeVisible();
     for (const status of retained) expect(remaining).toContain(`clear-${direction}-${status}`);
     for (const status of terminal) expect(remaining).not.toContain(`clear-${direction}-${status}`);

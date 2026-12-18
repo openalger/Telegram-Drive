@@ -93,7 +93,9 @@
     "download_folder_to": "Muat turun folder ke…",
     "upload_folder_picker": "Pilih folder untuk dimuat naik",
     "show_in_folder": "Tunjuk dalam folder",
-    "webdav_settings": "Tetapan WebDAV"
+    "webdav_settings": "Tetapan WebDAV",
+    "actions": "Tindakan",
+    "default": "Lalai"
   },
   "existing_channel_help": {
     "title": "Gunakan saluran Telegram yang sedia ada",
@@ -506,7 +508,9 @@
     "drop_hint_other": "Lepaskan ke baris gilir {{count}} fail",
     "drop_not_available": "Seret dan lepas tidak tersedia",
     "drop_browser_help": "Gunakan apl desktop untuk menjatuhkan fail atau sebaliknya buka dialog muat naik.",
-    "open_upload_dialog": "Buka Dialog Muat Naik"
+    "open_upload_dialog": "Buka Dialog Muat Naik",
+    "select": "Pilih",
+    "deselect": "Nyahpilih"
   },
   "archive": {
     "extract": "Ekstrak",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "Asas",
     "nav_security": "Keselamatan dan privasi",
     "nav_connections": "Sambungan",
-    "nav_support": "Sokongan"
+    "nav_support": "Sokongan",
+    "select": "Pilih"
   },
   "recovery_copy": {
     "drill_required": "Ujian pemulihan wajib",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "Padam sesi tersimpan ini, pangkalan data setempat dan bilik kebal secara kekal? Sandarkan berkas pemulihan dahulu.",
     "remove_primary": "Alih keluar sesi tersimpan ini? Pangkalan data dan bilik kebal kekal pada peranti ini.",
     "sign_out": "Log keluar daripada akaun ini? Pangkalan data dan bilik kebal kekal pada peranti ini."
+  },
+  "navigation": {
+    "library": "Pustaka",
+    "manage_groups": "Urus kumpulan",
+    "command_palette": "Palet arahan",
+    "application": "Navigasi aplikasi",
+    "more_views": "Paparan fail lain",
+    "group_color": "Warna kumpulan {{color}}",
+    "group_save_failed": "Kumpulan tidak dapat disimpan. Cuba lagi."
   }
 }

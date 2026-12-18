@@ -11,6 +11,7 @@ import { usePlatform } from "./hooks/usePlatform";
 import "./App.css";
 
 const DesktopDashboard = React.lazy(() => import("./components/desktop/DesktopDashboard").then(m => ({ default: m.Dashboard })));
+const MobileDashboard = React.lazy(() => import("./components/mobile/MobileDashboard"));
 const AuthWizard = React.lazy(() => import("./components/shared/AuthWizard").then(m => ({ default: m.AuthWizard })));
 const AdGateway = React.lazy(() => import("./components/shared/AdGateway").then(m => ({ default: m.AdGateway })));
 // Vite requires a fully static import path for dynamic imports so it can
@@ -68,7 +69,7 @@ function AppContent() {
   const [whatsNew, setWhatsNew] = useState<WhatsNewDetails | null>(() => consumeWhatsNew(appVersion));
   const { theme } = useTheme();
   const { available, version, downloading, progress, phase, managedByPackageManager, downloadAndInstall, dismissUpdate } = useUpdates();
-  const { isTelevision } = usePlatform();
+  const { isTelevision, isMobile } = usePlatform();
   useTvSpatialNavigation(isTelevision);
   const { settings, isLoaded, persistenceStatus, retryPersistence } = useSettings();
   const { status: supporterStatus } = useSupporter();
@@ -244,15 +245,19 @@ function AppContent() {
       ? { stage: "sponsor", percent: 96 }
       : startupProgress;
     return (
-      <main className="h-screen w-screen flex items-center justify-center bg-telegram-bg">
-        <div className="flex w-full max-w-sm flex-col items-center gap-5 px-8" role="status" aria-live="polite">
-          <img src="/logo.svg" className="w-16 h-16" alt={i18n.t("common.app_title")} />
-          <div className="w-full text-center">
-            <p className="text-sm font-semibold text-telegram-text">{t(`runtime.startup_${visibleProgress.stage}_label`)}</p>
-            <p className="mt-1 text-xs text-telegram-subtext">{t(`runtime.startup_${visibleProgress.stage}_detail`)}</p>
+      <main className="flex h-screen w-screen items-center justify-center bg-app-canvas p-6">
+        <div className="w-full max-w-sm rounded-overlay border border-app-border bg-app-surface p-6 shadow-[var(--shadow-raised)]" role="status" aria-live="polite">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-container border border-app-border bg-app-sidebar p-2">
+              <img src="/logo.svg" className="h-full w-full" alt={i18n.t("common.app_title")} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-app-title font-semibold text-app-text">{t(`runtime.startup_${visibleProgress.stage}_label`)}</p>
+              <p className="mt-0.5 text-metadata text-app-text-secondary">{t(`runtime.startup_${visibleProgress.stage}_detail`)}</p>
+            </div>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10" aria-label={t('runtime.startup_percent',{percent:visibleProgress.percent})}>
-            <div className="h-full rounded-full bg-telegram-primary transition-[width] duration-300" style={{ width: `${visibleProgress.percent}%` }} />
+          <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-app-border" aria-label={t('runtime.startup_percent',{percent:visibleProgress.percent})}>
+            <div className="h-full rounded-full bg-app-accent transition-[width] duration-300" style={{ width: `${visibleProgress.percent}%` }} />
           </div>
         </div>
       </main>
@@ -296,7 +301,7 @@ function AppContent() {
         }>
           <ErrorBoundary>
             <AccountScope.Provider value={profiles}>
-              <DesktopDashboard onLogout={() => setAuthStatus("unauthenticated")} />
+              {isMobile ? <MobileDashboard onLogout={() => setAuthStatus("unauthenticated")} /> : <DesktopDashboard onLogout={() => setAuthStatus("unauthenticated")} />}
             </AccountScope.Provider>
           </ErrorBoundary>
         </Suspense>

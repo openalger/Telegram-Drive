@@ -1,18 +1,17 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, RotateCcw, Globe, Key, Check, Shield, Gauge, Link, Info, Palette, Search, Bug, FolderSync } from 'lucide-react';
+import { AnimatePresence } from 'framer-motion';
+import { RotateCcw, Globe, Key, Check, Shield, Gauge, Link, Info, Palette, Search, Bug, FolderSync } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { toast } from 'sonner';
 import { useSupporter } from '../../../context/SupporterContext';
 import { useSettings } from '../../../context/SettingsContext';
 import { useTranslation } from 'react-i18next';
 import { version as appVersion } from '../../../../package.json';
-import { useModalFocus } from '../../../hooks/useModalFocus';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../../ui/Dialog';
 import { AccessTransparencyDialog, type LocalAccessService } from '../../shared/AccessTransparencyDialog';
 import { AboutSettingsTab, AdvancedSettingsTab, EncryptionSettingsTab, LicenseSettingsTab, PrivacySettingsTab, ThemeSettingsTab } from './settings/SettingsTabs';
 import { SyncSettingsPanel } from '../sync/SyncSettingsPanel';
 import { applyProxySettings, applyVpnSettings } from '../../../services/networkSettings';
-import { useMotionPolicy } from '../../../context/MotionContext';
 import { MotionPane } from '../../shared/MotionPane';
 import { LazyFeatureBoundary } from '../../shared/LazyFeatureBoundary';
 import { SettingsSession } from './settings/SettingsTabs/SettingsSession';
@@ -23,6 +22,7 @@ interface SettingsModalProps {
     onClose: () => void;
     initialTab?: SettingsTab;
     focusSupporter?: boolean;
+    presentation?: 'dialog' | 'page' | 'section';
 }
 
 const GeneralSettingsTab = lazy(() => import('./settings/SettingsTabs/GeneralSettingsTab'));
@@ -34,13 +34,27 @@ const SettingsControlSearch = lazy(() => import('./settings/SettingsControlSearc
 
 export type SettingsTab = 'general' | 'privacy' | 'license' | 'advanced' | 'webdav' | 'themes' | 'proxy' | 'vpn' | 'encryption' | 'sharing' | 'sync' | 'about';
 
+const SETTINGS_ICON_TONES: Record<SettingsTab, string> = {
+    general: 'from-[#4d9cff] to-[#0071e3]',
+    themes: 'from-[#c084fc] to-[#9333ea]',
+    privacy: 'from-[#818cf8] to-[#4f46e5]',
+    encryption: 'from-[#34d399] to-[#059669]',
+    sharing: 'from-[#38bdf8] to-[#0284c7]',
+    sync: 'from-[#2dd4bf] to-[#0d9488]',
+    webdav: 'from-[#94a3b8] to-[#475569]',
+    proxy: 'from-[#fbbf24] to-[#d97706]',
+    vpn: 'from-[#22d3ee] to-[#0891b2]',
+    advanced: 'from-[#64748b] to-[#334155]',
+    license: 'from-[#fb7185] to-[#e11d48]',
+    about: 'from-[#a1a1aa] to-[#52525b]',
+};
+
 export function SettingsModal(props: SettingsModalProps) {
     return <OwnedSettingsModal key={props.ownerId ?? 'signed-out'} {...props} />;
 }
 
-function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', focusSupporter = false }: SettingsModalProps) {
+function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', focusSupporter = false, presentation = 'dialog' }: SettingsModalProps) {
     const { settings, updateSetting, updateSettings, setCrashReportingConsent, resetSettings, isLoaded, persistenceStatus } = useSettings();
-    const { reducedMotion, transition } = useMotionPolicy();
     const { t } = useTranslation();
     const { status: supporterStatus } = useSupporter();
     const tabLabel = (tab: SettingsTab) => tab === 'license'
@@ -51,7 +65,7 @@ function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', 
     const categoryGroups = [
         [t('ui_copy.nav_essentials'), [['general', Globe, 'General transfers language updates'], ['themes', Palette, 'Appearance colors themes']] as const],
         [t('ui_copy.nav_security'), [['privacy', Bug, 'Privacy telemetry crash reports consent'], ['encryption', Shield, 'Encryption vault security auto lock']] as const],
-        [t('ui_copy.nav_connections'), [['sync', FolderSync, 'Folder sync local directories Telegram channels'], ['sharing', Link, 'Sharing links local server']] as const],
+        [t('ui_copy.nav_connections'), [['sync', FolderSync, 'Folder sync local directories Telegram channels'], ['sharing', Link, 'Sharing links local server'], ['webdav', Globe, 'WebDAV server link token'], ['proxy', Shield, 'Proxy network credentials'], ['vpn', Gauge, 'VPN network tuning']] as const],
         [t('settings.tab_advanced'), [['advanced', Gauge, 'REST API proxy VPN WebDAV network integration Finder token port']] as const],
         [t('ui_copy.nav_support'), [['license', Key, 'Supporter lifetime license ad-free ads $5 PayPal recovery purchase'], ['about', Info, 'About diagnostics version updates']] as const],
     ] as const;
@@ -60,7 +74,6 @@ function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', 
     const [showGeneralAdvanced, setShowGeneralAdvanced] = useState(false);
     const [accessTransparency, setAccessTransparency] = useState<LocalAccessService | null>(null);
     const modalRef = useRef<HTMLDivElement>(null);
-    useModalFocus(modalRef, onClose, isOpen, !!accessTransparency);
     const [globalDomain, setGlobalDomain] = useState('');
     const [sessionId, setSessionId] = useState(0);
     const requested = isOpen ? initialTab : null;
@@ -139,60 +152,40 @@ function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', 
         settings.keepAliveIntervalSec, settings.autoDetectVpn, settings.archiveMaxBytes,
     ]);
 
-    return (
-        <AnimatePresence initial={false}>
-            {isOpen && (
-                <MotionPane overlay
-                    className="fixed inset-0 z-[100] flex items-center justify-center bg-app-overlay p-3 sm:p-6 backdrop-blur-sm"
-                    onClick={onClose}
-                >
-                    <motion.div
-                        ref={modalRef}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby="settings-dialog-title"
-                        tabIndex={-1}
-                        initial={{ opacity: reducedMotion ? 1 : 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={transition(160)}
-                        data-ui-motion="settings-dialog"
-                        className="quiet-raised settings-modal flex h-[min(760px,calc(100dvh-1.5rem))] w-[min(920px,calc(100vw-1.5rem))] flex-col overflow-hidden sm:h-[min(760px,calc(100dvh-3rem))] sm:w-[min(920px,calc(100vw-3rem))]"
-                        onClick={e => e.stopPropagation()}
-                    >
-                        {/* Header */}
-                        <div className="flex min-h-16 items-center justify-between border-b border-app-border-subtle px-4 py-4 sm:px-6">
-                            <div>
-                                <h2 id="settings-dialog-title" className="text-base font-semibold text-app-text">{t('settings.title')}</h2>
-                                <p className="mt-0.5 text-xs text-app-text-tertiary">{tabLabel(activeTab)}</p>
+    const page = presentation !== 'dialog';
+    const section = presentation === 'section';
+    const content = <>
+                        {!section && <header className={`flex shrink-0 items-center justify-between gap-4 border-b border-app-border-subtle px-5 py-4 sm:px-6 ${page ? '' : 'pe-12 sm:pe-14'}`}>
+                            <div className="flex min-w-0 items-baseline gap-2.5">
+                                {page
+                                    ? <h1 id="settings-page-title" className="text-[19px] font-semibold tracking-[-0.024em] text-app-text">{t('settings.title')}</h1>
+                                    : <DialogTitle id="settings-dialog-title" className="text-lg font-semibold tracking-tight text-app-text">{t('settings.title')}</DialogTitle>}
+                                {page
+                                    ? <h2 className="rounded-full bg-app-surface-sunken px-2.5 py-0.5 text-xs font-medium text-app-text-secondary">{tabLabel(activeTab)}</h2>
+                                    : <DialogDescription id="settings-dialog-description" className="text-xs text-app-text-secondary">{tabLabel(activeTab)}</DialogDescription>}
                             </div>
-                            <button
-                                onClick={onClose}
-                                aria-label={t('common.close')}
-                                className="quiet-control p-2 text-app-text-secondary hover:text-app-text"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
+                        </header>}
 
                         <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-                        {/* Settings navigation */}
-                        <aside className="settings-navigation max-h-52 shrink-0 overflow-y-auto border-b border-app-border-subtle bg-app-sidebar p-3 sm:max-h-none sm:w-56 sm:border-b-0 sm:border-e">
+                        {/* macOS System Settings category rail */}
+                        {!section && <aside className="settings-navigation custom-scrollbar max-h-56 shrink-0 overflow-y-auto border-b border-app-border-subtle bg-app-surface-sunken/55 p-3 sm:max-h-none sm:w-60 sm:border-b-0 sm:border-e">
                             <nav aria-label={t('settings.title')}>
-                            <div className="relative mb-3">
-                                <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-app-text-tertiary" />
-                                <input value={settingsSearch} onChange={(event) => setSettingsSearch(event.target.value)} type="search" placeholder={t('settings.find_category')} aria-label={t('settings.find_category')} className="quiet-control h-9 w-full border border-app-border bg-app-surface-sunken ps-8 pe-2 text-sm text-app-text outline-none focus:border-app-accent" />
+                            <div className="relative mb-3.5">
+                                <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-app-text-tertiary" />
+                                <input value={settingsSearch} onChange={(event) => setSettingsSearch(event.target.value)} type="search" placeholder={t('settings.find_category')} aria-label={t('settings.find_category')} className="quiet-control h-8 w-full rounded-full border border-app-border bg-app-surface ps-8 pe-3 text-xs text-app-text outline-none placeholder:text-app-text-tertiary focus:border-app-accent" />
                             </div>
                             {categoryGroups.map(([group, items]) => {
                                 const visibleItems = items.filter(([key, , keywords]) => matchesCategory(key, keywords));
                                 if (visibleItems.length === 0) return null;
                                 return (
-                                    <div key={group} className="mb-3">
-                                        <div className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-app-text-tertiary">{group}</div>
+                                    <div key={group} className="mb-3.5">
+                                        <div className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-app-text-tertiary">{group}</div>
                                         {visibleItems.map(([key, Icon]) => (
-                                            <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined} onClick={() => setActiveTab(key)} className={`quiet-control mb-0.5 flex w-full items-center gap-2.5 px-3 py-2 text-start text-sm font-medium ${activeTab === key ? 'bg-app-selected text-app-text' : 'text-app-text-secondary hover:text-app-text'}`}>
-                                                <Icon className={`h-4 w-4 shrink-0 ${activeTab === key ? 'text-app-accent' : ''}`} />
-                                                {tabLabel(key)}
+                                            <button key={key} type="button" aria-current={activeTab === key ? 'page' : undefined} onClick={() => setActiveTab(key)} className={`quiet-control mb-0.5 flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2 text-start text-[13px] font-medium sm:min-h-8.5 ${activeTab === key ? 'bg-app-selected text-app-accent font-semibold' : 'text-app-text-secondary hover:bg-app-hover hover:text-app-text'}`}>
+                                                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-gradient-to-b ${SETTINGS_ICON_TONES[key]} text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_1px_2px_rgba(0,0,0,0.14)]`} aria-hidden="true">
+                                                    <Icon className="h-3.5 w-3.5" />
+                                                </span>
+                                                <span className="truncate">{tabLabel(key)}</span>
                                             </button>
                                         ))}
                                     </div>
@@ -202,10 +195,11 @@ function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', 
                                 noCategory={categoryGroups.every(([, items]) => items.every(([key, , keywords]) => !matchesCategory(key, keywords)))}
                                 openTab={(tab, advanced) => { if (advanced) setShowGeneralAdvanced(true); setActiveTab(tab); }} /></Suspense>}
                             </nav>
-                        </aside>
+                        </aside>}
 
                         {/* Body */}
-                        <div className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-5 sm:px-6 sm:py-6">
+                        <div className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 sm:px-8">
+                            <div className="mx-auto w-full max-w-3xl">
                             {((activeTab === 'proxy' && networkApplyFailed.proxy) || (activeTab === 'vpn' && networkApplyFailed.vpn)) && (
                                 <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-app-danger/30 p-3 text-sm text-app-text">
                                     {activeTab === 'proxy' && networkApplyFailed.proxy === 'legacy' ? (
@@ -221,9 +215,7 @@ function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', 
                             <SettingsSession key={sessionId}>
                                 <AnimatePresence mode="sync" initial={false}>
                                     <MotionPane key={activeTab} settingsPane={activeTab} label={tabLabel(activeTab)} className="w-full">
-                                        {activeTab !== 'license' && <h3 className="mb-4 text-app-title font-semibold text-app-text">{tabLabel(activeTab)}</h3>}
-
-                                        <LazyFeatureBoundary>
+                                        <LazyFeatureBoundary nonModal>
                                             {activeTab === 'general' && (
                                                 <GeneralSettingsTab
                                                     showGeneralAdvanced={showGeneralAdvanced}
@@ -288,6 +280,7 @@ function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', 
                                     </MotionPane>
                                 </AnimatePresence>
                             </SettingsSession>
+                            </div>
                         </div>
                         </div>
 
@@ -295,7 +288,7 @@ function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', 
                         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-app-border-subtle px-4 py-3 sm:px-6">
                             <button
                                 onClick={resetSettings}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs text-telegram-subtext hover:text-red-400 hover:bg-red-500/10 transition font-medium"
+                                className="quiet-control flex min-h-9 items-center gap-1.5 px-2 text-xs font-medium text-app-text-secondary hover:text-app-danger"
                             >
                                 <RotateCcw className="w-3.5 h-3.5" />
                                 {t('settings.reset_defaults')}
@@ -306,15 +299,19 @@ function OwnedSettingsModal({ ownerId, isOpen, onClose, initialTab = 'general', 
                             </span>
                             <button
                                 onClick={onClose}
-                                className="px-4 py-1.5 rounded-lg text-xs font-medium bg-telegram-primary text-app-accent-contrast hover:bg-telegram-primary/90 transition"
+                                className="quiet-control min-h-9 bg-app-accent px-4 text-sm font-medium text-app-accent-contrast hover:bg-app-accent-hover"
                             >
                                 {t('settings.done')}
                             </button>
                         </div>
-                    </motion.div>
-                </MotionPane>
-            )}
-            {isOpen && accessTransparency && <AccessTransparencyDialog service={accessTransparency} onClose={() => setAccessTransparency(null)} />}
-        </AnimatePresence>
-    );
+                        {accessTransparency && <AccessTransparencyDialog service={accessTransparency} onClose={() => setAccessTransparency(null)} />}
+                    </>;
+
+    if (page) return isOpen ? <div ref={modalRef} role="region" aria-label={section ? tabLabel(activeTab) : undefined} aria-labelledby={section ? undefined : 'settings-page-title'} data-testid="settings-page" className="settings-modal flex h-full min-h-0 w-full flex-col overflow-hidden bg-app-surface text-app-text">{content}</div> : null;
+
+    return <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose(); }}>
+        <DialogContent ref={modalRef} aria-labelledby="settings-dialog-title" aria-describedby="settings-dialog-description" className="settings-modal flex h-[min(800px,calc(100dvh-2rem))] w-[calc(100vw-2rem)] max-w-5xl flex-col gap-0 overflow-hidden p-0" onEscapeKeyDown={event => { const targetDialog = (event.target as HTMLElement).closest('[role="dialog"]'); if (accessTransparency || (targetDialog && targetDialog !== modalRef.current)) event.preventDefault(); }}>
+            {content}
+        </DialogContent>
+    </Dialog>;
 }

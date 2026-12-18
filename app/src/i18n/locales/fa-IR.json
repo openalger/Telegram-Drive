@@ -93,7 +93,9 @@
     "download_folder_to": "بارگیری پوشه در…",
     "upload_folder_picker": "انتخاب پوشه برای بارگذاری",
     "show_in_folder": "نمایش در پوشه",
-    "webdav_settings": "تنظیمات WebDAV"
+    "webdav_settings": "تنظیمات WebDAV",
+    "actions": "عملیات",
+    "default": "پیش‌فرض"
   },
   "existing_channel_help": {
     "title": "استفاده از یک کانال موجود تلگرام",
@@ -506,7 +508,9 @@
     "drop_hint_other": "رها کردن فایل های {{count}} در صف",
     "drop_not_available": "کشیدن و رها کردن در دسترس نیست",
     "drop_browser_help": "از برنامه دسکتاپ برای حذف فایل ها استفاده کنید، یا به جای آن کادر گفتگوی آپلود را باز کنید.",
-    "open_upload_dialog": "گفتگوی آپلود را باز کنید"
+    "open_upload_dialog": "گفتگوی آپلود را باز کنید",
+    "select": "انتخاب",
+    "deselect": "لغو انتخاب"
   },
   "archive": {
     "extract": "استخراج کنید",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "ضروری‌ها",
     "nav_security": "امنیت و حریم خصوصی",
     "nav_connections": "اتصال‌ها",
-    "nav_support": "پشتیبانی"
+    "nav_support": "پشتیبانی",
+    "select": "انتخاب"
   },
   "recovery_copy": {
     "drill_required": "آزمون بازیابی الزامی",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "این نشست ذخیره‌شده، پایگاه‌های دادهٔ محلی و گاوصندوق برای همیشه حذف شوند؟ ابتدا از بستهٔ بازیابی نسخهٔ پشتیبان بگیرید.",
     "remove_primary": "این نشست ذخیره‌شده حذف شود؟ پایگاه‌های داده و گاوصندوق روی این دستگاه باقی می‌مانند.",
     "sign_out": "از این حساب خارج می‌شوید؟ پایگاه‌های داده و گاوصندوق روی این دستگاه باقی می‌مانند."
+  },
+  "navigation": {
+    "library": "کتابخانه",
+    "manage_groups": "مدیریت گروه‌ها",
+    "command_palette": "پنل فرمان‌ها",
+    "application": "پیمایش برنامه",
+    "more_views": "نمایش‌های بیشتر فایل",
+    "group_color": "رنگ گروه {{color}}",
+    "group_save_failed": "گروه ذخیره نشد. دوباره تلاش کنید."
   }
 }

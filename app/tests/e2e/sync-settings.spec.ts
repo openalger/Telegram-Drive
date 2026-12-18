@@ -8,7 +8,7 @@ test('Folder Sync settings offer fast scanning and adopting files that are alrea
   await desktopFixture(page);
   await page.goto('/');
   await openSettings(page);
-  await page.getByRole('dialog').getByRole('button', { name: 'Folder Sync', exact: true }).click();
+  await page.getByTestId('settings-page').getByRole('button', { name: 'Folder Sync', exact: true }).click();
 
   // The scanner is one setting for every mapping, off until chosen.
   const fastScan = page.getByRole('checkbox', { name: 'Skip unchanged files when scanning' });

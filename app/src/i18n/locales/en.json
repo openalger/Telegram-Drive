@@ -93,7 +93,9 @@
     "download_folder_to": "Download Folder To…",
     "upload_folder_picker": "Select Folder to Upload",
     "show_in_folder": "Show in folder",
-    "webdav_settings": "WebDAV settings"
+    "webdav_settings": "WebDAV settings",
+    "actions": "Actions",
+    "default": "Default"
   },
   "existing_channel_help": {
     "title": "Use an existing Telegram channel",
@@ -506,7 +508,9 @@
     "drop_hint_other": "Release to queue {{count}} files",
     "drop_not_available": "Drag-and-drop is unavailable",
     "drop_browser_help": "Use the desktop app for file drops, or open the upload dialog instead.",
-    "open_upload_dialog": "Open Upload Dialog"
+    "open_upload_dialog": "Open Upload Dialog",
+    "select": "Select",
+    "deselect": "Deselect"
   },
   "archive": {
     "extract": "Extract",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "Essentials",
     "nav_security": "Security & Privacy",
     "nav_connections": "Connections",
-    "nav_support": "Support"
+    "nav_support": "Support",
+    "select": "Select"
   },
   "recovery_copy": {
     "drill_required": "Required recovery drill",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "Permanently remove this saved session, local databases and vault? Back up your recovery bundle first.",
     "remove_primary": "Remove this saved session? Its databases and vault stay on this device.",
     "sign_out": "Sign out of this account? Its databases and vault stay on this device."
+  },
+  "navigation": {
+    "library": "Library",
+    "manage_groups": "Manage groups",
+    "command_palette": "Command palette",
+    "application": "Application navigation",
+    "more_views": "More file views",
+    "group_color": "Group color {{color}}",
+    "group_save_failed": "The group could not be saved. Try again."
   }
 }

@@ -56,26 +56,21 @@ export function AuthSetupStep({
   const { t } = useTranslation();
   const { reducedMotion, transition } = useMotionPolicy();
   return (
-    <motion.form key="setup" data-ui-motion initial={reducedMotion ? false : { x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={transition(160)} onSubmit={onSubmit} className="space-y-4">
-      <div className="rounded-container border border-app-accent/20 bg-app-accent/5 p-4 text-center">
-        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-app-selected text-app-accent"><QrCode className="h-5 w-5" /></div>
-        <h2 className="mt-3 text-sm font-semibold text-app-text">{t('auth_copy.qr_title')}</h2>
-        <p className="mt-1 text-xs leading-5 text-app-text-secondary">{t('auth_copy.qr_description')}</p>
-      </div>
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-app-text-tertiary"><span className="h-px flex-1 bg-app-border-subtle" />{t('auth_copy.advanced')}<span className="h-px flex-1 bg-app-border-subtle" /></div>
+    <motion.form key="setup" data-ui-motion initial={reducedMotion ? false : { x: 12, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={transition(160)} onSubmit={onSubmit} className="space-y-4">
+      <p className="text-sm leading-6 text-app-text-secondary">{t('auth_copy.qr_description')}</p>
       <div className="space-y-3">
         <div>
           <label htmlFor="telegram-api-id" className="auth-label">{i18n.t("auth.api_id")}</label>
           <div className="relative">
             <Key className="auth-input-icon" />
-            <input type="text" id="telegram-api-id" value={apiId} onChange={event => onApiIdChange(event.target.value)} placeholder="12345678" className="auth-input font-mono" />
+            <input type="text" inputMode="numeric" autoComplete="off" spellCheck={false} id="telegram-api-id" value={apiId} onChange={event => onApiIdChange(event.target.value)} placeholder="12345678" className="auth-input font-mono text-base" />
           </div>
         </div>
         <div>
           <label htmlFor="telegram-api-hash" className="auth-label">{i18n.t("auth.api_hash")}</label>
           <div className="relative">
             <Key className="auth-input-icon" />
-            <input type="text" id="telegram-api-hash" value={apiHash} onChange={event => onApiHashChange(event.target.value)} placeholder={t('auth_copy.hash_example')} className="auth-input font-mono" />
+            <input type="password" autoComplete="off" spellCheck={false} id="telegram-api-hash" value={apiHash} onChange={event => onApiHashChange(event.target.value)} placeholder={t('auth_copy.hash_example')} className="auth-input font-mono text-base" />
           </div>
         </div>
       </div>
@@ -125,12 +120,12 @@ export function AuthMethodStep({
   return (
     <motion.div key="phone" data-ui-motion initial={reducedMotion ? false : { x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={transition(160)} className="space-y-5">
       {!isMobile && (
-        <div className="quiet-control flex overflow-hidden border border-app-border bg-app-surface-sunken/40 p-0.5">
-          <button type="button" onClick={onSelectPhone} className={`quiet-control order-2 flex h-8 flex-1 items-center justify-center gap-2 text-metadata font-medium ${loginMethod === 'phone' ? 'bg-app-surface-raised text-app-text shadow-sm' : 'text-app-text-secondary hover:text-app-text'}`}>
-            <Phone className="w-4 h-4" /> {i18n.t("auth.phone_number")}
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label={i18n.t('auth.sign_in')}>
+          <button type="button" onClick={onSelectQr} aria-pressed={loginMethod === 'qr'} className={`quiet-control flex min-h-11 min-w-0 items-center justify-center gap-2 border text-sm font-medium ${loginMethod === 'qr' ? 'border-app-accent bg-app-selected text-app-accent' : 'border-app-border text-app-text-secondary hover:bg-app-hover'}`}>
+            <QrCode className="h-4 w-4 shrink-0" aria-hidden="true" /> {i18n.t('auth.qr_code')}
           </button>
-          <button type="button" onClick={onSelectQr} className={`quiet-control order-1 flex h-8 flex-1 items-center justify-center gap-2 text-metadata font-medium ${loginMethod === 'qr' ? 'bg-app-surface-raised text-app-text shadow-sm' : 'text-app-text-secondary hover:text-app-text'}`}>
-            <QrCode className="w-4 h-4" /> {i18n.t("auth.qr_code")}
+          <button type="button" onClick={onSelectPhone} aria-pressed={loginMethod === 'phone'} className={`quiet-control flex min-h-11 min-w-0 items-center justify-center gap-2 border text-sm font-medium ${loginMethod === 'phone' ? 'border-app-accent bg-app-selected text-app-accent' : 'border-app-border text-app-text-secondary hover:bg-app-hover'}`}>
+            <Phone className="h-4 w-4 shrink-0" aria-hidden="true" /> {i18n.t('auth.phone_number')}
           </button>
         </div>
       )}
@@ -141,7 +136,7 @@ export function AuthMethodStep({
             <label htmlFor="telegram-phone-number" className="auth-label">{i18n.t("auth.phone_number")}</label>
             <div className="relative">
               <Phone className="auth-input-icon" />
-              <input id="telegram-phone-number" type="tel" value={phone} onChange={event => onPhoneChange(event.target.value)} placeholder="+1 234 567 8900" className="auth-input tracking-wide" />
+              <input id="telegram-phone-number" type="tel" autoComplete="tel" dir="ltr" value={phone} onChange={event => onPhoneChange(event.target.value)} placeholder="+1 234 567 8900" className="auth-input text-base tracking-wide" />
             </div>
           </div>
           <div className="flex flex-col gap-3">
@@ -218,8 +213,8 @@ export function AuthCodeStep({
   const { reducedMotion, transition } = useMotionPolicy();
   return (
     <motion.form key="code" data-ui-motion initial={reducedMotion ? false : { x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={transition(160)} onSubmit={onSubmit} className="space-y-5">
-      <div className="rounded-control border border-app-accent/20 bg-app-selected p-3 text-center">
-        <p className="text-ui leading-relaxed text-app-text">{deliveryMessage}</p>
+      <div className="border-s-2 border-app-border ps-3">
+        <p className="text-sm leading-6 text-app-text-secondary">{deliveryMessage}</p>
       </div>
       {codeDelivery?.fragmentUrl && (
         <button type="button" onClick={onOpenFragment} className="quiet-control auth-secondary-action w-full">
@@ -284,13 +279,13 @@ export function AuthPasswordStep({ password, hint, loading, onPasswordChange, on
   return (
     <motion.form key="password" data-ui-motion initial={reducedMotion ? false : { x: 20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={transition(160)} onSubmit={onSubmit} className="space-y-5">
       <div className="space-y-2">
-        <div className="mb-4 rounded-control border border-app-accent/20 bg-app-selected p-3">
-          <p className="text-center text-metadata text-app-accent">{i18n.t("auth.two_factor_enabled")}</p>
+        <div className="mb-4">
+          <p className="text-sm leading-6 text-app-text-secondary">{i18n.t('auth.two_factor_enabled')}</p>
         </div>
         <label htmlFor="telegram-cloud-password" className="auth-label">{i18n.t("auth.cloud_password")}</label>
         <div className="relative">
           <Lock className="auth-input-icon" />
-          <input aria-describedby={hint ? "password-hint" : undefined} id="telegram-cloud-password" type="password" value={password} onChange={event => onPasswordChange(event.target.value)} placeholder={i18n.t("auth.password_placeholder")} className="auth-input" autoFocus />
+          <input aria-describedby={hint ? "password-hint" : undefined} id="telegram-cloud-password" type="password" autoComplete="current-password" value={password} onChange={event => onPasswordChange(event.target.value)} placeholder={i18n.t("auth.password_placeholder")} className="auth-input text-base" autoFocus />
         </div>
         {hint && <p id="password-hint" dir="auto" className="text-metadata text-app-text-secondary">{hint}</p>}
       </div>

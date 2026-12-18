@@ -4,7 +4,7 @@ import { desktopFixture, nativeCalls, openSettings } from './desktop-fixture';
 test('disconnected folder changes preserve the list and can be retried after reconnection', async ({ page }) => {
   await desktopFixture(page, { exerciseFolderMutations: true });
   await page.goto('/');
-  const folder = (name: string) => page.getByRole('group', { name, exact: true });
+  const folder = (name: string) => page.getByRole('group', { name, exact: true, includeHidden: true });
   const connect = (online: boolean) => page.evaluate(online => { (window as any).__desktopTest.folderServiceOnline = online; }, online);
   const error = page.getByText('Telegram is unavailable. Reconnect and retry; your saved organization is safe.', { exact: true }).last();
   await expect(folder('Photos')).toBeVisible();
@@ -23,7 +23,7 @@ test('disconnected folder changes preserve the list and can be retried after rec
   await expect(summary).toBeFocused();
 
   const tipSwitch = page.getByRole('switch', { name: 'Show tip for adding an existing folder', exact: true });
-  const closeSettings = page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true });
+  const closeSettings = page.getByTestId('settings-page').getByRole('button', { name: 'Done', exact: true });
   await openSettings(page);
   await expect(tipSwitch).toBeChecked();
   await tipSwitch.focus();
@@ -56,7 +56,7 @@ test('disconnected folder changes preserve the list and can be retried after rec
 
   await connect(false);
   await folder('Drafts').getByRole('button', { name: 'Folder settings' }).click();
-  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Rename', exact: true }).click();
   const rename = page.getByRole('dialog', { name: 'Rename Folder', exact: true });
   const nameField = rename.getByRole('textbox', { name: 'Folder name', exact: true });
   await expect(rename.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
@@ -64,7 +64,7 @@ test('disconnected folder changes preserve the list and can be retried after rec
   await nameField.press('Escape');
   await expect(rename).toHaveCount(0);
   await folder('Drafts').getByRole('button', { name: 'Folder settings' }).click();
-  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Rename', exact: true }).click();
   await expect(nameField).toBeFocused();
   await nameField.fill('Documents');
   await rename.getByRole('button', { name: 'Rename', exact: true }).click();
@@ -78,7 +78,7 @@ test('disconnected folder changes preserve the list and can be retried after rec
   await connect(false);
   const remove = async () => {
     await folder('Documents').getByRole('button', { name: 'Folder settings' }).click();
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
     await page.getByRole('dialog', { name: 'Delete Folder' }).getByRole('button', { name: 'Delete', exact: true }).click();
   };
   await remove();
@@ -132,13 +132,14 @@ test('a delayed old-account folder result cannot replace the new account files',
   await page.goto('/');
   await expect(page.getByText('Holiday folder photo.jpg', { exact: true })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Saved Messages', exact: true }).click();
-  await expect.poll(async () => (await nativeCalls(page, 'cmd_get_files')).length).toBe(1);
+  await expect.poll(async () => (await nativeCalls(page, 'cmd_get_files')).filter(call => call.args.ownerId === '101' && call.args.folderId === null).length).toBe(1);
+  const oldRequestId = (await nativeCalls(page, 'cmd_get_files')).find(call => call.args.ownerId === '101' && call.args.folderId === null)!.args.requestId;
   await page.evaluate(() => { (window as any).__desktopTest.owner = '202'; document.dispatchEvent(new Event('visibilitychange')); });
-  await expect.poll(async () => (await nativeCalls(page, 'cmd_get_files')).length).toBe(2);
+  await expect.poll(async () => (await nativeCalls(page, 'cmd_get_files')).filter(call => call.args.ownerId === '202' && call.args.folderId === null).length).toBe(1);
   await expect(page.getByText('Work saved photo.jpg', { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => (window as any).__desktopTest.completedFileRequests.map((request: any) => request.ownerId))).toEqual(['202']);
+  expect(await page.evaluate(requestId => (window as any).__desktopTest.completedFileRequests.some((request: any) => request.requestId === requestId), oldRequestId)).toBe(false);
   await page.evaluate(() => (window as any).__desktopTest.releaseFiles());
-  await expect.poll(() => page.evaluate(() => (window as any).__desktopTest.completedFileRequests.map((request: any) => request.ownerId))).toEqual(['202', '101']);
+  await expect.poll(() => page.evaluate(requestId => (window as any).__desktopTest.completedFileRequests.some((request: any) => request.requestId === requestId), oldRequestId)).toBe(true);
   // Let the completed old response and streamed event reach React and paint
   // before checking that neither restored the previous account's content.
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -171,7 +172,7 @@ test('sign-out cancellation and failure preserve files; successful retry clears 
   await logout.click();
   await page.getByRole('dialog', { name: 'Sign Out' }).getByRole('button', { name: 'Sign Out', exact: true }).click();
   await expect(file).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'QR-first secure sign in', exact: true })).toBeVisible();
+  await expect(page.getByLabel('API ID', { exact: true })).toBeVisible();
   const stores = await page.evaluate(() => (window as any).__desktopTest.stores);
   expect(stores['config.json'].api_id).toBeUndefined();
   expect(stores['settings.json'].supporter_activation).toBe('preserve-existing-license');
@@ -185,7 +186,7 @@ test('sign-out tells the user when Telegram did not confirm that the session end
   await page.getByRole('button', { name: 'Log Out', exact: true }).click();
   await page.getByRole('dialog', { name: 'Sign Out' }).getByRole('button', { name: 'Sign Out', exact: true }).click();
   // Local sign-out still completes; the warning explains how to end the session remotely.
-  await expect(page.getByRole('heading', { name: 'QR-first secure sign in', exact: true })).toBeVisible();
+  await expect(page.getByLabel('API ID', { exact: true })).toBeVisible();
   await expect(page.getByText('Signed out on this device, but Telegram did not confirm that the session was ended. Open Telegram → Settings → Devices and end it there.', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as any).__desktopTest.stores['config.json'].api_id)).toBeUndefined();
 });
@@ -196,7 +197,7 @@ test('a confirmed sign-out shows no remote-session warning', async ({ page }) =>
   await expect(page.getByText('Holiday folder photo.jpg', { exact: true })).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Log Out', exact: true }).click();
   await page.getByRole('dialog', { name: 'Sign Out' }).getByRole('button', { name: 'Sign Out', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'QR-first secure sign in', exact: true })).toBeVisible();
+  await expect(page.getByLabel('API ID', { exact: true })).toBeVisible();
   await expect(page.getByText(/Telegram did not confirm that the session was ended/)).toHaveCount(0);
 });
 
@@ -286,7 +287,7 @@ test('an expired inventory verification failure is shown instead of certifying c
     state.inventoryFailure = true;
     state.emit('file-inventory-changed', { ownerId: '101', folderId: null });
   });
-  await expect(page.getByText('Error loading files', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('alert')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('Holiday saved photo.jpg', { exact: true })).toHaveCount(0);
   await page.evaluate(() => {
     const state = (window as any).__desktopTest;
@@ -334,7 +335,7 @@ test('a continuing inventory build retains rows and retries the same request unt
   });
   await expect.poll(async () => (await nativeCalls(page, 'cmd_get_files')).length).toBeGreaterThan(before);
   await expect(page.getByText('Holiday saved photo.jpg', { exact: true })).toBeVisible();
-  await expect(page.getByText('Error loading files', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.getByText('Completed large inventory.jpg', { exact: true })).toBeVisible({ timeout: 10_000 });
   const calls = (await nativeCalls(page, 'cmd_get_files')).slice(before);
   expect(calls).toHaveLength(2);
@@ -453,7 +454,7 @@ test('global Drive search collects pages and shows offline index coverage and er
   await page.getByPlaceholder('Search files...').fill('Holiday');
   await page.getByRole('button', { name: 'Search filters', exact: true }).click();
   await page.getByLabel('Search scope').selectOption('all');
-  await page.getByLabel('Protection', { exact: true }).selectOption('plain');
+  await page.getByRole('combobox', { name: 'Protection', exact: true }).selectOption('plain');
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Show more files', exact: true }).click();
   await expect(page.getByText('Holiday saved photo.jpg', { exact: true })).toBeVisible();
@@ -496,9 +497,10 @@ test('duplicate message IDs in global search cannot enter ambiguous bulk selecti
   await page.evaluate(()=>{(window as any).__desktopTest.searchDuplicateIds=true;});
   await page.getByRole('button',{name:'Search filters',exact:true}).click();await page.getByLabel('Search scope').selectOption('all');await page.getByRole('button',{name:'Close',exact:true}).click();
   await expect(page.getByText('Holiday saved photo.jpg',{exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'Select Holiday saved photo.jpg',exact:true})).toBeDisabled();
-  await expect(page.getByRole('button',{name:'Select Holiday folder photo.jpg',exact:true})).toBeDisabled();
-  await page.getByRole('button',{name:'Delete Holiday saved photo.jpg',exact:true}).click();
+  await expect(page.getByRole('checkbox',{name:'Select Holiday saved photo.jpg',exact:true})).toBeDisabled();
+  await expect(page.getByRole('checkbox',{name:'Select Holiday folder photo.jpg',exact:true})).toBeDisabled();
+  await page.getByRole('button',{name:'Actions for Holiday saved photo.jpg',exact:true}).click();
+  await page.getByRole('menuitem',{name:'Delete',exact:true}).click();
   await page.getByRole('dialog',{name:'Delete File',exact:true}).getByRole('button',{name:'Delete',exact:true}).click();
   await expect.poll(async()=>(await nativeCalls(page,'cmd_delete_file')).length).toBe(1);
   expect((await nativeCalls(page,'cmd_delete_file'))[0].args).toMatchObject({messageId:42,folderId:null,ownerId:'101'});

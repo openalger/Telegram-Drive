@@ -93,7 +93,9 @@
     "download_folder_to": "フォルダーのダウンロード先…",
     "upload_folder_picker": "アップロードするフォルダーを選択",
     "show_in_folder": "フォルダーで表示",
-    "webdav_settings": "WebDAV設定"
+    "webdav_settings": "WebDAV設定",
+    "actions": "操作",
+    "default": "既定"
   },
   "existing_channel_help": {
     "title": "既存のTelegramチャンネルを使う",
@@ -506,7 +508,9 @@
     "drop_hint_other": "離すと {{count}} 個のファイルをキューに追加します",
     "drop_not_available": "ドラッグ＆ドロップは利用できません",
     "drop_browser_help": "ファイルのドロップにはデスクトップアプリを使用するか、アップロードダイアログを開いてください。",
-    "open_upload_dialog": "アップロードダイアログを開く"
+    "open_upload_dialog": "アップロードダイアログを開く",
+    "select": "選択",
+    "deselect": "選択を解除"
   },
   "archive": {
     "extract": "解凍",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "基本設定",
     "nav_security": "セキュリティとプライバシー",
     "nav_connections": "接続",
-    "nav_support": "サポート"
+    "nav_support": "サポート",
+    "select": "選択"
   },
   "recovery_copy": {
     "drill_required": "必須の復元テスト",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "保存済みのセッション、ローカルデータベース、保管庫を完全に削除しますか？先に復元用バンドルをバックアップしてください。",
     "remove_primary": "保存済みのセッションを削除しますか？データベースと保管庫はこの端末に残ります。",
     "sign_out": "このアカウントからログアウトしますか？データベースと保管庫はこの端末に残ります。"
+  },
+  "navigation": {
+    "library": "ライブラリ",
+    "manage_groups": "グループを管理",
+    "command_palette": "コマンドパレット",
+    "application": "アプリのナビゲーション",
+    "more_views": "その他のファイル表示",
+    "group_color": "グループの色 {{color}}",
+    "group_save_failed": "グループを保存できませんでした。もう一度お試しください。"
   }
 }

@@ -93,7 +93,9 @@
     "download_folder_to": "將資料夾下載至…",
     "upload_folder_picker": "選擇要上傳的資料夾",
     "show_in_folder": "在資料夾中顯示",
-    "webdav_settings": "WebDAV 設定"
+    "webdav_settings": "WebDAV 設定",
+    "actions": "操作",
+    "default": "預設"
   },
   "existing_channel_help": {
     "title": "使用現有的 Telegram 頻道",
@@ -506,7 +508,9 @@
     "drop_hint_other": "釋放到佇列 {{count}} 文件",
     "drop_not_available": "拖放功能不可用",
     "drop_browser_help": "使用桌面應用程式進行檔案投放，或開啟上傳對話方塊。",
-    "open_upload_dialog": "開啟上傳對話框"
+    "open_upload_dialog": "開啟上傳對話框",
+    "select": "選取",
+    "deselect": "取消選取"
   },
   "archive": {
     "extract": "摘錄",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "基本設定",
     "nav_security": "安全與隱私",
     "nav_connections": "連線",
-    "nav_support": "支援"
+    "nav_support": "支援",
+    "select": "選取"
   },
   "recovery_copy": {
     "drill_required": "必須進行還原演練",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "要永久刪除此帳號已儲存的工作階段、本機資料庫和金庫嗎？請先備份復原套件。",
     "remove_primary": "要移除此帳號已儲存的工作階段嗎？資料庫和金庫會留在這台裝置上。",
     "sign_out": "要登出此帳號嗎？資料庫和金庫會留在這台裝置上。"
+  },
+  "navigation": {
+    "library": "資料庫",
+    "manage_groups": "管理群組",
+    "command_palette": "命令面板",
+    "application": "應用程式導覽",
+    "more_views": "更多檔案檢視",
+    "group_color": "群組顏色 {{color}}",
+    "group_save_failed": "群組儲存失敗，請重試。"
   }
 }

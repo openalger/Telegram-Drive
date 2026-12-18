@@ -4,11 +4,12 @@
  */
 export const quietMetrics = {
   controlHeight: { inline: 28, compact: 30, standard: 32, prominent: 36, touch: 44 },
-  toolbarHeight: { desktop: 48, mobileMinimum: 60 },
-  navigationRowHeight: { desktop: 32, touch: 56 },
-  listRowHeight: { desktop: 40, touch: 56 },
-  sidebarWidth: { collapsed: 52, expanded: 240 },
-  fileGrid: { gap: 12, minimumCardWidth: 120, minimumCardHeight: 90 },
-  dialogWidth: { compact: 440, standard: 720, settings: 920 },
+  toolbarHeight: { desktop: 52, mobileMinimum: 60 },
+  navigationRowHeight: { desktop: 34, touch: 56 },
+  listRowHeight: { desktop: 48, touch: 56 },
+  sidebarWidth: { collapsed: 56, expanded: 216 },
+  inspectorWidth: 288,
+  fileGrid: { gap: 14, minimumCardWidth: 132, minimumCardHeight: 112 },
+  dialogWidth: { compact: 440, standard: 720, settings: 940 },
   motionMs: { fast: 120, standard: 160, slow: 220 },
 } as const;

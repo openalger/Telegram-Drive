@@ -47,13 +47,16 @@ export async function desktopFixture(page: Page, options: {
   transfers?: Array<Record<string, unknown>>;
   workspaceFiles?: Array<Record<string, unknown>>;
   populatedTransfers?: boolean;
+  holdAndroidUpload?: boolean;
+  androidNetworkAvailable?: boolean;
+  cachedFiles?: Array<{ uri: string; cached_path: string; file_name: string; file_size: number }>;
   /** Controlled desktop activity snapshot for support-summary journeys. */
   activityJobs?: any[];
   /** Persist the controlled native queue and its call history through document reload. */
   persistTransfersAcrossReload?: boolean;
   networkEnabled?: boolean;
   protectedAlias?: boolean;
-  platform?: 'windows' | 'android';
+  platform?: 'windows' | 'macos' | 'linux' | 'android';
   isTelevision?: boolean;
 } = {}) {
   await page.route(`http://localhost:${options.streamingPort ?? 14201}/**`, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><p>Offline sponsor fixture</p>' }));
@@ -70,6 +73,9 @@ export async function desktopFixture(page: Page, options: {
     let nextId = 1;
     let releaseStream: (() => void) | undefined;
     const streamGate = new Promise<void>(resolve => { releaseStream = resolve; });
+    const androidUpload = options.holdAndroidUpload ? Promise.withResolvers<void>() : null;
+    const androidUploadGate = androidUpload?.promise ?? null;
+    const releaseAndroidUpload = androidUpload?.resolve;
     let streamAttempts = 0;
     let releaseFiles: (() => void) | undefined;
     let releaseSupporter: (() => void) | undefined;
@@ -82,7 +88,8 @@ export async function desktopFixture(page: Page, options: {
     const startupHealthGate=new Promise<void>(resolve=>{releaseStartupHealth=resolve;});
     const savedTransfers = options.persistTransfersAcrossReload ? JSON.parse(sessionStorage.getItem('desktop-e2e-native-transfers') || 'null') : null;
     const state = {
-      folderServiceOnline: false, releaseStream,
+      folderServiceOnline: false, releaseStream, releaseAndroidUpload,
+      cachedFiles: options.cachedFiles ?? [],
       vaultExists:options.vaultState !== undefined && options.vaultState !== 'none',
       jobs: savedTransfers?.jobs ?? (options.transfers ?? (options.populatedTransfers ? [
         {id:'upload-active',direction:'upload',kind:'local_upload',status:'uploading',filename:'Fixture upload.bin',path:'/fixture/Fixture upload.bin'},
@@ -181,7 +188,7 @@ export async function desktopFixture(page: Page, options: {
     });
     Object.assign(window, {
       __desktopTest: state,
-      __TAURI_OS_PLUGIN_INTERNALS__: { os_type: options.platform ?? 'windows', platform: options.platform ?? 'windows', arch: 'x86_64', version: '11', family: options.platform === 'android' ? 'unix' : 'windows' },
+      __TAURI_OS_PLUGIN_INTERNALS__: { os_type: options.platform ?? 'windows', platform: options.platform ?? 'windows', arch: 'x86_64', version: '11', family: (options.platform ?? 'windows') === 'windows' ? 'windows' : 'unix' },
       __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: (id: number) => listeners.delete(id) },
       __TAURI_INTERNALS__: {
         metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
@@ -224,7 +231,20 @@ export async function desktopFixture(page: Page, options: {
             if (args.password === 'incorrect-fixture-password') throw new Error('That two-step verification password is incorrect. Check it and try again.');
             return { success: true };
           }
-          if (command === 'cmd_get_android_transfer_environment') return {isTelevision: options.isTelevision ?? false};
+          if (command === 'cmd_get_android_network_status') return options.androidNetworkAvailable ?? true;
+          if (command === 'cmd_get_android_transfer_environment') return {connected:options.androidNetworkAvailable??true,metered:false,roaming:false,charging:true,batteryLow:false,storageLow:false,freeBytes:64*1024**3,powerSaveMode:false,backgroundRestricted:false,isTelevision:options.isTelevision??false};
+          if (command === 'cmd_validate_dropped_paths') {
+            if (!Array.isArray(args.paths) || !args.paths.every((path: unknown) => typeof path === 'string')) throw new Error('Invalid dropped paths');
+            return { accepted: args.paths, rejected: [] };
+          }
+          if (command === 'cmd_stage_android_upload') {
+            if (typeof args.path !== 'string') throw new Error('Invalid staged upload path');
+            return args.path;
+          }
+          if (command === 'cmd_upload_file') return androidUploadGate;
+          if (command === 'cmd_list_cached_files') return state.cachedFiles;
+          if (command === 'cmd_get_android_playback_history') return [];
+          if (command === 'cmd_remove_cached_path') { state.cachedFiles = state.cachedFiles.filter(file => file.uri !== args.uri); return; }
           if (command === 'cmd_check_connection') return true;
           if (command === 'cmd_is_network_available') return options.exerciseFolderMutations ? state.folderServiceOnline : true;
           if (command === 'cmd_search_local' && options.searchJourney) {
@@ -332,6 +352,12 @@ export async function desktopFixture(page: Page, options: {
               return;
             }
           }
+          if (command === 'cmd_rename_file') {
+            if (args.ownerId !== state.owner) throw new Error('ACCOUNT_CHANGED');
+            if (typeof args.newName !== 'string') throw new Error('Invalid file name');
+            state.inventoryName = args.newName;
+            return;
+          }
           if (command === 'cmd_get_file_activity') return [file(42, 9)];
           if (command === 'cmd_touch_file_inventory') return state.inventoryPresent;
           if (command === 'cmd_get_files') {
@@ -345,7 +371,7 @@ export async function desktopFixture(page: Page, options: {
               await fileGate;
               throw new Error('VAULT_LOCKED: Publication revoked');
             }
-            if (state.holdFiles && owner === '101') await fileGate;
+            if (state.holdFiles && owner === '101' && args.folderId === null) await fileGate;
             if (accountControl.holdFilesB && owner === '202') await filesGate;
             const files = [{ ...file(42, args.folderId, owner), ...(state.inventoryName ? { name: state.inventoryName } : {}) }, ...state.extraFiles.filter((item: any) => item.ownerId === owner && item.folder_id === args.folderId)];
             if (options.extraPhoto) files.push({...file(43,args.folderId,owner),name:'Holiday second photo.jpg'});
@@ -489,6 +515,13 @@ export async function nativeCalls(page: Page, command: string) {
 }
 
 export async function openSettings(page: Page) {
-  await page.getByRole('button', { name: 'Preferences', exact: true }).click();
-  await page.getByRole('menu').getByRole('button', { name: 'Preferences', exact: true }).click();
+  await page.locator('[data-app-page="settings"]').click();
+  await page.getByTestId('settings-page').waitFor();
+}
+
+export async function openTransfers(page: Page, direction?: 'upload' | 'download') {
+  await page.locator('[data-app-page="transfers"]').click();
+  const center = page.getByTestId('transfer-center');
+  await center.waitFor();
+  if (direction) await center.getByRole('tab', { name: direction === 'upload' ? /^Uploads/ : /^Downloads/ }).click();
 }

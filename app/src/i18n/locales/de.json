@@ -93,7 +93,9 @@
     "download_folder_to": "Ordner herunterladen nach…",
     "upload_folder_picker": "Ordner zum Hochladen auswählen",
     "show_in_folder": "Im Ordner anzeigen",
-    "webdav_settings": "WebDAV-Einstellungen"
+    "webdav_settings": "WebDAV-Einstellungen",
+    "actions": "Aktionen",
+    "default": "Standard"
   },
   "existing_channel_help": {
     "title": "Einen bestehenden Telegram-Kanal verwenden",
@@ -506,7 +508,9 @@
     "drop_hint_other": "Loslassen, um {{count}} Dateien einzureihen",
     "drop_not_available": "Drag-and-drop ist nicht verfügbar",
     "drop_browser_help": "Verwende die Desktop-App zum Ablegen von Dateien oder öffne den Upload-Dialog.",
-    "open_upload_dialog": "Upload-Dialog öffnen"
+    "open_upload_dialog": "Upload-Dialog öffnen",
+    "select": "Auswählen",
+    "deselect": "Auswahl aufheben"
   },
   "archive": {
     "extract": "Entpacken",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "Grundlagen",
     "nav_security": "Sicherheit und Datenschutz",
     "nav_connections": "Verbindungen",
-    "nav_support": "Unterstützung"
+    "nav_support": "Unterstützung",
+    "select": "Auswählen"
   },
   "recovery_copy": {
     "drill_required": "Erforderlicher Wiederherstellungstest",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "Diese gespeicherte Sitzung, die lokalen Datenbanken und den Tresor endgültig löschen? Sichern Sie zuerst Ihr Wiederherstellungspaket.",
     "remove_primary": "Diese gespeicherte Sitzung entfernen? Die Datenbanken und der Tresor bleiben auf diesem Gerät.",
     "sign_out": "Von diesem Konto abmelden? Die Datenbanken und der Tresor bleiben auf diesem Gerät."
+  },
+  "navigation": {
+    "library": "Bibliothek",
+    "manage_groups": "Gruppen verwalten",
+    "command_palette": "Befehlspalette",
+    "application": "App-Navigation",
+    "more_views": "Weitere Dateiansichten",
+    "group_color": "Gruppenfarbe {{color}}",
+    "group_save_failed": "Die Gruppe konnte nicht gespeichert werden. Versuche es erneut."
   }
 }

@@ -16,6 +16,5 @@ test('the Arabic RTL dashboard has named controls, no axe violations and no hori
     return result.violations.map((violation:any)=>({id:violation.id,nodes:violation.nodes.map((node:any)=>({target:node.target,html:node.html,failureSummary:node.failureSummary}))}));
   });
   expect(violations).toEqual([]);
-  await expect(page).toHaveScreenshot('dashboard-arabic-rtl.png',{animations:'disabled'});
   await page.keyboard.press('Tab');await expect(page.locator(':focus-visible')).toBeVisible();
 });

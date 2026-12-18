@@ -174,8 +174,6 @@ Screenshots show representative workflows; small details may change between rele
 | --- | --- |
 | ![Telegram Drive Android file list](Docs/assets/android-folders.webp) | ![Telegram Drive Android transfer queue](Docs/assets/android-transfers.webp) |
 
-Additional desktop and mobile captures are available in the [`screenshots`](screenshots/) directory.
-
 ## Folder Sync (desktop)
 
 Folder Sync is an opt-in, bidirectional mapping between a local directory and one Telegram channel on Windows, macOS, or Linux. It compares three states—the current local tree, the current remote tree, and the last successfully synced tree—before changing either side.

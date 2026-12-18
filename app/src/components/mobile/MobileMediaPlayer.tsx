@@ -4,7 +4,7 @@ import { listen } from '@tauri-apps/api/event';
 import { AlertTriangle, ExternalLink, Loader2, RefreshCw, X } from 'lucide-react';
 import type { TelegramFile } from '../../types';
 import { isAudioFile, isVideoFile } from '../../utils';
-import { useModalFocus } from '../../hooks/useModalFocus';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../ui/Dialog';
 import { useTranslation } from 'react-i18next';
 import { userFacingError } from '../../services/userFacingError';
 import i18n from '../../i18n';
@@ -47,8 +47,7 @@ export function MobileMediaPlayer({ file, activeFolderId, onClose, preferences }
   const [usingDownloadFallback, setUsingDownloadFallback] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  useModalFocus(panelRef, onClose);
+  const sourceFolderId = file.folder_id === undefined ? activeFolderId : file.folder_id;
   const isVideo = isVideoFile(file.name, file.mime_type);
   const isAudio = isAudioFile(file.name, file.mime_type);
 
@@ -65,7 +64,7 @@ export function MobileMediaPlayer({ file, activeFolderId, onClose, preferences }
     const prepareCachedMedia = async () => {
       try {
         unlisten = await listen<PreviewProgress>('preview-progress', ({ payload }) => {
-          if (cancelled || payload.message_id !== file.id || payload.folder_id !== activeFolderId) return;
+          if (cancelled || payload.message_id !== file.id || payload.folder_id !== sourceFolderId) return;
           setProgress(Math.max(0, Math.min(100, payload.percent)));
         });
         if (cancelled) {
@@ -75,7 +74,7 @@ export function MobileMediaPlayer({ file, activeFolderId, onClose, preferences }
 
         const path = await invoke<string>('cmd_get_preview', {
           messageId: file.id,
-          folderId: activeFolderId,
+          folderId: sourceFolderId,
         });
         if (cancelled) return;
         if (!path) throw new Error('Android could not prepare a local media file.');
@@ -96,7 +95,7 @@ export function MobileMediaPlayer({ file, activeFolderId, onClose, preferences }
         try {
           const streamInfo = await invoke<StreamInfo>('cmd_get_stream_info');
           if (cancelled) return;
-          const folder = activeFolderId === null ? 'home' : String(activeFolderId);
+          const folder = sourceFolderId === null ? 'home' : String(sourceFolderId);
           const credential = streamInfo.operation_token ? `&credential=${encodeURIComponent(streamInfo.operation_token)}` : '';
           const streamUrl = `${streamInfo.base_url}/stream/${folder}/${file.id}?token=${encodeURIComponent(streamInfo.token)}${credential}`;
           await invoke('cmd_open_android_stream_player', {
@@ -105,7 +104,7 @@ export function MobileMediaPlayer({ file, activeFolderId, onClose, preferences }
             mimeType: file.mime_type && file.mime_type !== 'application/octet-stream'
               ? file.mime_type
               : isVideo ? 'video/*' : 'audio/*',
-            mediaId: `${activeFolderId ?? 'home'}:${file.id}`,
+            mediaId: `${sourceFolderId ?? 'home'}:${file.id}`,
             preferencesJson: JSON.stringify(preferences ?? {
               privateMetadata: true,
               privacyScreen: false,
@@ -133,7 +132,7 @@ export function MobileMediaPlayer({ file, activeFolderId, onClose, preferences }
       videoRef.current?.pause();
       audioRef.current?.pause();
     };
-  }, [activeFolderId, attempt, file.id, file.mime_type, file.name, isAudio, isVideo, onClose, preferences, usingDownloadFallback]);
+  }, [sourceFolderId, attempt, file.id, file.mime_type, file.name, isAudio, isVideo, onClose, preferences, t, usingDownloadFallback]);
 
   const retry = useCallback(() => setAttempt(value => value + 1), []);
   const downloadAndPlay = useCallback(() => {
@@ -155,27 +154,28 @@ export function MobileMediaPlayer({ file, activeFolderId, onClose, preferences }
   }, []);
 
   return (
-    <div ref={panelRef} tabIndex={-1} className="fixed inset-0 z-[220] flex flex-col bg-black" role="dialog" aria-modal="true" aria-label={`Playing ${file.name}`}>
-      <header className="flex items-center justify-between gap-3 border-b border-white/10 bg-black/80 px-4 py-3 text-white">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{file.name}</p>
-          <p className="mt-0.5 text-[10px] text-white/55">Secure in-app playback</p>
+    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent showCloseButton={false} className="start-0 top-0 h-dvh max-h-dvh w-screen max-w-none translate-x-0 translate-y-0 rounded-none border-0 bg-app-surface-sunken rtl:translate-x-0">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-app-border bg-app-surface px-4 pt-[env(safe-area-inset-top,0px)]">
+        <div className="min-w-0 py-3">
+          <DialogTitle className="truncate text-sm"><bdi>{file.name}</bdi></DialogTitle>
+          <DialogDescription className="sr-only">{t('viewer.close_player')}</DialogDescription>
         </div>
-        <button type="button" onClick={onClose} className="rounded-full p-2 text-white/75 hover:bg-white/10 hover:text-white" aria-label={i18n.t('viewer.close_player')}>
+        <button type="button" onClick={onClose} className="quiet-control flex min-h-11 min-w-11 shrink-0 items-center justify-center text-app-text-secondary hover:bg-app-hover" aria-label={i18n.t('viewer.close_player')}>
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </header>
 
-      <main className="flex min-h-0 flex-1 items-center justify-center p-4">
+      <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-4 py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
         {loading ? (
-          <div className="w-full max-w-sm text-center text-white" role="status">
-            <Loader2 className="mx-auto h-9 w-9 animate-spin text-telegram-primary" aria-hidden="true" />
+          <div className="w-full max-w-sm text-center text-app-text" role="status">
+            <Loader2 className="mx-auto h-7 w-7 animate-spin text-app-text-secondary" aria-hidden="true" />
             <p className="mt-4 text-sm font-medium">Opening the Android player…</p>
-            <p className="mt-1 text-xs text-white/55">Streaming securely without leaving Telegram Drive.</p>
-            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-telegram-primary transition-[width]" style={{ width: `${Math.max(progress, 2)}%` }} />
+            <p className="mt-1 text-sm text-app-text-secondary">Streaming securely without leaving Telegram Drive.</p>
+            <div className="mt-4 h-1 overflow-hidden rounded-full bg-app-border">
+              <div className="h-full bg-app-accent" style={{ width: `${Math.max(progress, 2)}%` }} />
             </div>
-            <p className="mt-2 text-[10px] text-white/45">{progress > 0 ? `${progress}%` : 'Connecting to Telegram…'}</p>
+            <p className="mt-2 text-xs text-app-text-secondary">{progress > 0 ? `${progress}%` : 'Connecting to Telegram…'}</p>
           </div>
         ) : sourceUrl && !error && isVideo ? (
           <video
@@ -189,7 +189,7 @@ export function MobileMediaPlayer({ file, activeFolderId, onClose, preferences }
             onError={handlePlaybackError}
           />
         ) : sourceUrl && !error && isAudio ? (
-          <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-white/5 p-6">
+          <div className="w-full max-w-lg">
             <audio
               ref={audioRef}
               src={sourceUrl}
@@ -200,21 +200,21 @@ export function MobileMediaPlayer({ file, activeFolderId, onClose, preferences }
             />
           </div>
         ) : (
-          <div className="w-full max-w-md rounded-2xl border border-amber-400/25 bg-amber-400/10 p-5 text-center text-white">
-            <AlertTriangle className="mx-auto h-8 w-8 text-amber-300" aria-hidden="true" />
+          <div className="w-full max-w-md py-5 text-center text-app-text">
+            <AlertTriangle className="mx-auto h-7 w-7 text-app-text-secondary" aria-hidden="true" />
             <h2 className="mt-3 text-sm font-semibold">Playback needs attention</h2>
-            <p className="mt-2 text-xs leading-5 text-white/65">{error ?? 'This media type is not supported by the Android player.'}</p>
+            <p className="mt-2 text-sm leading-6 text-app-text-secondary">{error ?? 'This media type is not supported by the Android player.'}</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={retry} className="flex items-center gap-2 rounded-xl bg-telegram-primary px-4 py-2.5 text-xs font-semibold text-white">
+              <button type="button" onClick={retry} className="quiet-control flex min-h-11 items-center gap-2 bg-app-accent px-4 text-sm font-medium text-app-accent-contrast">
                 <RefreshCw className="h-4 w-4" aria-hidden="true" /> {i18n.t("common.retry")}
               </button>
               {(isVideo || isAudio) && !localPath && (
-                <button type="button" onClick={downloadAndPlay} className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white">
+                <button type="button" onClick={downloadAndPlay} className="quiet-control flex min-h-11 items-center gap-2 border border-app-border bg-app-surface px-4 text-sm font-medium text-app-text">
                   <Loader2 className="h-4 w-4" aria-hidden="true" /> Download fallback
                 </button>
               )}
               {localPath && (
-                <button type="button" onClick={() => void openExternally()} className="flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white">
+                <button type="button" onClick={() => void openExternally()} className="quiet-control flex min-h-11 items-center gap-2 border border-app-border bg-app-surface px-4 text-sm font-medium text-app-text">
                   <ExternalLink className="h-4 w-4" aria-hidden="true" /> Open in another app
                 </button>
               )}
@@ -222,6 +222,7 @@ export function MobileMediaPlayer({ file, activeFolderId, onClose, preferences }
           </div>
         )}
       </main>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

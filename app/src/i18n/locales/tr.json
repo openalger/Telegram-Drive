@@ -93,7 +93,9 @@
     "download_folder_to": "Klasörü şuraya indir…",
     "upload_folder_picker": "Yüklenecek klasörü seç",
     "show_in_folder": "Klasörde göster",
-    "webdav_settings": "WebDAV ayarları"
+    "webdav_settings": "WebDAV ayarları",
+    "actions": "İşlemler",
+    "default": "Varsayılan"
   },
   "existing_channel_help": {
     "title": "Mevcut bir Telegram kanalını kullanın",
@@ -506,7 +508,9 @@
     "drop_hint_other": "{{count}} dosyayı kuyruğa almak için bırakın",
     "drop_not_available": "Sürükle ve bırak kullanılamıyor",
     "drop_browser_help": "Dosya bırakmak için masaüstü uygulamasını kullanın veya yükleme iletişim kutusunu açın.",
-    "open_upload_dialog": "Yükleme iletişim kutusunu aç"
+    "open_upload_dialog": "Yükleme iletişim kutusunu aç",
+    "select": "Seç",
+    "deselect": "Seçimi kaldır"
   },
   "archive": {
     "extract": "Çıkart",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "Temel ayarlar",
     "nav_security": "Güvenlik ve gizlilik",
     "nav_connections": "Bağlantılar",
-    "nav_support": "Destek"
+    "nav_support": "Destek",
+    "select": "Seç"
   },
   "recovery_copy": {
     "drill_required": "Zorunlu kurtarma denemesi",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "Bu kayıtlı oturum, yerel veritabanları ve kasa kalıcı olarak silinsin mi? Önce kurtarma paketinizi yedekleyin.",
     "remove_primary": "Bu kayıtlı oturum kaldırılsın mı? Veritabanları ve kasa bu cihazda kalır.",
     "sign_out": "Bu hesaptan çıkış yapılsın mı? Veritabanları ve kasa bu cihazda kalır."
+  },
+  "navigation": {
+    "library": "Kitaplık",
+    "manage_groups": "Grupları yönet",
+    "command_palette": "Komut paleti",
+    "application": "Uygulama gezintisi",
+    "more_views": "Diğer dosya görünümleri",
+    "group_color": "Grup rengi {{color}}",
+    "group_save_failed": "Grup kaydedilemedi. Tekrar deneyin."
   }
 }

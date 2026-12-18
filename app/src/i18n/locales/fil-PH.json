@@ -93,7 +93,9 @@
     "download_folder_to": "I-download ang folder sa…",
     "upload_folder_picker": "Piliin ang folder na ia-upload",
     "show_in_folder": "Ipakita sa folder",
-    "webdav_settings": "Mga setting ng WebDAV"
+    "webdav_settings": "Mga setting ng WebDAV",
+    "actions": "Mga aksyon",
+    "default": "Paunang tema"
   },
   "existing_channel_help": {
     "title": "Gumamit ng dati nang channel sa Telegram",
@@ -506,7 +508,9 @@
     "drop_hint_other": "I-release para i-queue ang {{count}} file",
     "drop_not_available": "Hindi available ang drag-and-drop",
     "drop_browser_help": "Gamitin ang desktop app para sa mga file drop, o buksan na lang ang dialog sa pag-upload.",
-    "open_upload_dialog": "Buksan ang Dialog sa Pag-upload"
+    "open_upload_dialog": "Buksan ang Dialog sa Pag-upload",
+    "select": "Piliin",
+    "deselect": "Alisin ang pagpili"
   },
   "archive": {
     "extract": "I-extract",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "Mga pangunahing setting",
     "nav_security": "Seguridad at privacy",
     "nav_connections": "Mga koneksyon",
-    "nav_support": "Suporta"
+    "nav_support": "Suporta",
+    "select": "Piliin"
   },
   "recovery_copy": {
     "drill_required": "Kinakailangang pagsubok sa pagbawi",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "Permanenteng burahin ang naka-save na session na ito, ang mga lokal na database at ang vault? I-back up muna ang recovery bundle mo.",
     "remove_primary": "Alisin ang naka-save na session na ito? Mananatili sa device na ito ang mga database at vault.",
     "sign_out": "Mag-log out sa account na ito? Mananatili sa device na ito ang mga database at vault."
+  },
+  "navigation": {
+    "library": "Aklatan",
+    "manage_groups": "Pamahalaan ang mga grupo",
+    "command_palette": "Paleta ng utos",
+    "application": "Nabigasyon ng app",
+    "more_views": "Iba pang tanaw ng file",
+    "group_color": "Kulay ng grupo {{color}}",
+    "group_save_failed": "Hindi ma-save ang grupo. Subukang muli."
   }
 }

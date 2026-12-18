@@ -12,19 +12,20 @@ import { CollectionsPanel } from './CollectionsPanel';
 import { MediaTimeline, WorkspaceThumbnail } from './MediaTimeline';
 import { PhotoSlideshow } from './PhotoSlideshow';
 import { mutatePlayback, toPlaybackFile } from '../../services/playbackHistory';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '../ui/Tabs';
 
 const ContinueWatchingShelf = lazy(() => import('../desktop/playback/ContinueWatchingShelf').then(module => ({ default: module.ContinueWatchingShelf })));
 const OfflinePacksPanel = lazy(() => import('./OfflinePacksPanel').then(module => ({ default: module.OfflinePacksPanel })));
 const CleanupPanel = lazy(() => import('./CleanupPanel').then(module => ({ default: module.CleanupPanel })));
 const StoragePanel = lazy(() => import('./StoragePanel').then(module => ({ default: module.StoragePanel })));
 const ActivityPanel = lazy(() => import('./ActivityPanel').then(module => ({ default: module.ActivityPanel })));
-const control = 'min-h-11 rounded-xl border border-telegram-border bg-telegram-surface px-3 text-sm';
+const control = 'quiet-control min-h-11 max-w-full whitespace-nowrap border border-app-border bg-app-surface px-3 text-sm text-app-text hover:border-app-border-strong sm:min-h-9';
 
 export type WorkspaceHubTab = 'library' | 'timeline' | 'watch' | 'offline' | 'cleanup' | 'activity' | 'storage';
-interface WorkspaceHubProps { folders: TelegramFolder[]; initialKeys?: string[]; initialTab?: WorkspaceHubTab; initialQuery?: string; onClose: () => void; onOpen: (file: TelegramFile, orderedFiles?: TelegramFile[], localPath?: string) => void; onFolder: (id: number | null) => void }
+interface WorkspaceHubProps { folders: TelegramFolder[]; initialKeys?: string[]; initialTab?: WorkspaceHubTab; initialQuery?: string; presentation?: 'overlay' | 'page'; onClose: () => void; onOpen: (file: TelegramFile, orderedFiles?: TelegramFile[], localPath?: string) => void; onFolder: (id: number | null) => void }
 
-export function WorkspaceHub({ folders, initialKeys = [], initialTab = 'library', initialQuery = '', onClose, onOpen, onFolder }: WorkspaceHubProps) {
-    const { t } = useTranslation();
+export function WorkspaceHub({ folders, initialKeys = [], initialTab = 'library', initialQuery = '', presentation = 'overlay', onClose, onOpen, onFolder }: WorkspaceHubProps) {
+    const { t, i18n } = useTranslation();
     const workspace = useWorkspace();
     const [tab, setTab] = useState<WorkspaceHubTab>(initialTab);
     const [collection, setCollection] = useState<string | null>(null);
@@ -92,13 +93,18 @@ export function WorkspaceHub({ folders, initialKeys = [], initialTab = 'library'
         await mutatePlayback(owner, { type: 'enqueue', files: media.map(file => toPlaybackFile(file)) });
     };
 
-    return <div className="fixed inset-0 z-40 overflow-y-auto bg-telegram-bg text-telegram-text" data-testid="workspace-hub">
-        <header className="sticky top-0 z-20 border-b border-telegram-border bg-telegram-bg/95 px-4 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur">
-            <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 pb-3"><button type="button" aria-label={t('workspace.back')} onClick={onClose} className="min-h-11 min-w-11 rounded-xl hover:bg-telegram-hover"><ArrowLeft className="mx-auto h-5 w-5" /></button><div className="min-w-0 flex-1"><h1 className="text-xl font-semibold">{t('workspace.title')}</h1><p className="mt-1 text-xs text-telegram-subtext">{t('workspace.subtitle')}</p></div><button type="button" disabled={!owner || workspace.indexing || busy} onClick={() => void perform(() => workspace.index([null, ...folders.map(folder => folder.id)]))} className={`${control} flex items-center gap-2 disabled:opacity-50`}><RefreshCw className={`h-4 w-4 ${workspace.indexing ? 'animate-spin' : ''}`} />{t(workspace.indexing ? 'workspace.scanning' : 'workspace.scan')}</button></div>
-            <nav className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto" aria-label={t('workspace.views')}>{([['library', Library], ['timeline', Image], ['watch', Play], ['offline', Download], ['cleanup', Trash2], ['activity', Activity], ['storage', HardDrive]] as const).map(([value, Icon]) => <button key={value} type="button" aria-current={tab === value ? 'page' : undefined} onClick={() => setTab(value)} className={`flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-4 text-sm ${tab === value ? 'border-telegram-primary text-telegram-primary' : 'border-transparent text-telegram-subtext'}`}><Icon className="h-4 w-4" />{t(`workspace.tabs.${value}`)}</button>)}</nav>
+    const page = presentation === 'page';
+    return <Tabs value={tab} onValueChange={value => setTab(value as WorkspaceHubTab)} dir={i18n.dir()} className={`flex min-w-0 flex-col text-app-text ${page ? 'h-full min-h-0 w-full overflow-hidden bg-app-surface' : 'fixed inset-0 z-40 overflow-y-auto bg-app-surface'}`} data-testid="workspace-hub" data-presentation={presentation}>
+        <header className={`shrink-0 border-b border-app-border-subtle px-5 pb-3 sm:px-6 ${page ? 'pt-4' : 'sticky top-0 z-20 bg-app-surface pt-[max(1rem,env(safe-area-inset-top))]'}`}>
+            <div className="flex flex-wrap items-center gap-3 pb-3.5">
+                {!page && <button type="button" aria-label={t('workspace.back')} onClick={onClose} className="quiet-control flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-app-text-secondary hover:text-app-text"><ArrowLeft className="h-4 w-4" /></button>}
+                <div className="min-w-0 flex-1"><h1 className="text-[19px] font-semibold tracking-[-0.024em] text-app-text">{t('workspace.title')}</h1><p className="mt-0.5 text-xs text-app-text-secondary">{t('workspace.subtitle')}</p></div>
+                <button type="button" disabled={!owner || workspace.indexing || busy} onClick={() => void perform(() => workspace.index([null, ...folders.map(folder => folder.id)]))} className={`${control} flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full disabled:opacity-50`}><RefreshCw className={`h-3.5 w-3.5 text-app-text-secondary ${workspace.indexing ? 'animate-spin' : ''}`} />{t(workspace.indexing ? 'workspace.scanning' : 'workspace.scan')}</button>
+            </div>
+            <div className="overflow-x-auto"><TabsList className="mac-mini-segment h-auto w-max justify-start gap-1" aria-label={t('workspace.views')}>{([['library', Library], ['timeline', Image], ['watch', Play], ['offline', Download], ['cleanup', Trash2], ['activity', Activity], ['storage', HardDrive]] as const).map(([value, Icon]) => <TabsTrigger key={value} value={value} className="min-h-8 shrink-0 gap-1.5 rounded-lg px-3 text-xs font-medium data-[state=active]:bg-app-surface data-[state=active]:text-app-text data-[state=active]:shadow-xs"><Icon className="h-3.5 w-3.5" aria-hidden="true" />{t(`workspace.tabs.${value}`)}</TabsTrigger>)}</TabsList></div>
         </header>
-        <main className="mx-auto max-w-[1600px] space-y-4 p-4 pb-[max(2rem,env(safe-area-inset-bottom))] md:p-6">
-            {(error || workspace.accountError || workspace.error) && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm"><p>{error || t(workspace.accountError ? 'workspace.error_account' : 'workspace.error_operation')}</p><button type="button" aria-label={t('common.close')} onClick={() => setError(null)} className="min-h-11 min-w-11"><X className="mx-auto h-4 w-4" /></button></div>}
+        <TabsContent value={tab} className={`mt-0 w-full space-y-4 p-4 pb-[max(2rem,env(safe-area-inset-bottom))] sm:p-6 ${page ? 'min-h-0 flex-1 overflow-y-auto' : ''}`}>
+            {(error || workspace.accountError || workspace.error) && <div role="alert" className="flex items-center justify-between gap-3 rounded-control border border-app-danger/30 p-3 text-sm"><p>{error || t(workspace.accountError ? 'workspace.error_account' : 'workspace.error_operation')}</p><button type="button" aria-label={t('common.close')} onClick={() => setError(null)} className="quiet-control min-h-11 min-w-11"><X className="mx-auto h-4 w-4" /></button></div>}
             {(workspace.isLoading || busy) && <p role="status" className="flex items-center gap-2 text-sm text-telegram-subtext"><Loader2 className="h-4 w-4 animate-spin" />{t('common.loading')}</p>}
             {workspace.indexing && <p role="status" className="text-sm text-telegram-subtext">{t('workspace.scan_progress', { count: data?.files.length || 0 })}</p>}
             {owner && tab === 'watch' && <Suspense fallback={<p>{t('common.loading')}</p>}><ContinueWatchingShelf ownerId={owner} onPlay={file => onOpen(file)} /></Suspense>}
@@ -109,7 +115,7 @@ export function WorkspaceHub({ folders, initialKeys = [], initialTab = 'library'
             {owner && data && (tab === 'library' || tab === 'timeline') && <div className="grid min-w-0 gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
                 <CollectionsPanel ownerId={owner} files={data.files} collections={data.collections} searches={data.searches} active={collection} onSelect={setCollection} onSearch={selectSearch} onEditSearch={editSearch} mutate={workspace.mutate} reportError={reportError} />
                 <div className="min-w-0 space-y-4">
-                    <div className="flex flex-wrap items-center gap-2"><div className="flex min-w-48 flex-1 items-center gap-2 rounded-xl border border-telegram-border bg-telegram-surface px-3"><Search className="h-4 w-4 text-telegram-subtext" /><input type="search" aria-label={t('common.search_placeholder')} placeholder={t('common.search_placeholder')} value={query} onChange={event => setQuery(event.target.value)} className="min-h-12 min-w-0 flex-1 bg-transparent text-sm outline-none" /></div><button type="button" onClick={() => { setEditingSearchId(null); setSavedName(''); setSaveSearchOpen(value => !value); }} className={control}>{t('workspace.save_search')}</button>{photos.length > 0 && <button type="button" onClick={() => setSlideshow({ keys: photos.map(file => file.key), autoPlay: true })} className={`${control} flex items-center gap-2`}><Play className="h-4 w-4" />{t('workspace.slideshow')}</button>}</div>
+                    <div className="flex flex-wrap items-center gap-2"><div className="flex min-w-48 flex-1 items-center gap-2 rounded-control border border-app-border bg-app-surface px-3 focus-within:border-app-accent focus-within:ring-1 focus-within:ring-app-accent"><Search className="h-4 w-4 text-app-text-secondary" aria-hidden="true" /><input type="search" aria-label={t('common.search_placeholder')} placeholder={t('common.search_placeholder')} value={query} onChange={event => setQuery(event.target.value)} className="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" /></div><button type="button" onClick={() => { setEditingSearchId(null); setSavedName(''); setSaveSearchOpen(value => !value); }} className={control}>{t('workspace.save_search')}</button>{photos.length > 0 && <button type="button" onClick={() => setSlideshow({ keys: photos.map(file => file.key), autoPlay: true })} className={`${control} flex items-center gap-2`}><Play className="h-4 w-4" />{t('workspace.slideshow')}</button>}</div>
                     <div className="flex flex-wrap gap-2">
                         <select aria-label={t('common.folders')} className={`app-select ${control}`} value={folder === null ? 'saved' : folder} onChange={event => setFolder(event.target.value === 'all' ? 'all' : event.target.value === 'saved' ? null : Number(event.target.value))}><option value="all">{t('workspace.all_folders')}</option><option value="saved">{t('common.saved_messages')}</option>{folders.map(folder => <option key={folder.id} value={folder.id} dir="auto">{sanitizeDisplayName(folder.name)}</option>)}</select>
                         <select aria-label={t('workspace.file_type')} className={`app-select ${control}`} value={filters.type} onChange={event => setFilters({ ...filters, type: event.target.value as FileSearchFilters['type'] })}>{['all', 'image', 'video', 'audio', 'document', 'archive', 'other'].map(type => <option key={type} value={type}>{t(`workspace.types.${type}`)}</option>)}</select>
@@ -124,7 +130,7 @@ export function WorkspaceHub({ folders, initialKeys = [], initialTab = 'library'
                     {localSearch.error && <p role="alert">{t('workspace.error_operation')}</p>}
                     {localSearch.reply && <p role="status" className="text-xs text-telegram-subtext">{t(localSearch.reply.complete ? 'workspace.search_complete' : 'workspace.search_partial', { count: localSearch.reply.total })}{localSearch.reply.offline ? ` · ${t('settings.offline')}` : ''}</p>}
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-telegram-subtext"><span>{t('workspace.result_count', { count: files.length })}</span><div className="flex gap-2"><button type="button" onClick={() => setSelected(new Set(files.map(file => file.key)))} className="min-h-11 rounded-lg px-3 hover:bg-telegram-hover">{t('workspace.select_all')}</button><button type="button" onClick={() => setSelected(new Set())} className="min-h-11 rounded-lg px-3 hover:bg-telegram-hover">{t('workspace.clear_selection')}</button></div></div>
-                    {selected.size > 0 && <div ref={selectionControls} tabIndex={-1} className="space-y-3 rounded-2xl border border-telegram-primary/40 bg-telegram-primary/5 p-3">
+                    {selected.size > 0 && <div ref={selectionControls} tabIndex={-1} className="space-y-3 border-y border-app-border bg-app-selected/30 py-4">
                         <details className="text-sm">
                             <summary className="cursor-pointer font-medium">{t('workspace.selected_count', { count: selectedFiles.length })}</summary>
                             <ul className="mt-1 max-h-32 overflow-auto ps-4">{selectedFiles.map(file => <li key={file.key}><bdi dir="auto">{sanitizeDisplayName(file.name)}</bdi></li>)}</ul>
@@ -138,7 +144,7 @@ export function WorkspaceHub({ folders, initialKeys = [], initialTab = 'library'
                     <MediaTimeline ownerId={owner} files={files} selected={selected} onSelect={select} onOpen={open} onFolder={onFolder} onFavorite={favorite} onOrganize={file => { setSelected(new Set([file.key])); requestAnimationFrame(() => { selectionControls.current?.scrollIntoView({ block: 'nearest' }); selectionControls.current?.focus(); }); }} gallery={tab === 'timeline'} onLoadMore={searching && localSearch.more ? localSearch.loadMore : undefined} loadingMore={localSearch.isSearching && localSearch.results.length > 0} />
                 </div>
             </div>}
-        </main>
+        </TabsContent>
         {slideshow && owner && <PhotoSlideshow ownerId={owner} files={slideshowFiles} initialKey={slideshow.key} autoPlay={slideshow.autoPlay} onClose={() => setSlideshow(null)} onFavorite={favorite} />}
-    </div>;
+    </Tabs>;
 }

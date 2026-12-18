@@ -15,7 +15,7 @@ for (const primary of ['#123', 'rgba(255,255,255,0.01)']) {
     }, primary);
     await page.goto('/');
     await openSettings(page);
-    const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
+    const dialog = page.getByTestId('settings-page');
     await dialog.getByRole('button', { name: 'Themes', exact: true }).click();
     await expect(dialog.locator('input[type=text]').and(
       dialog.getByRole('textbox', { name: 'Primary', exact: true }))).toHaveValue(primary);

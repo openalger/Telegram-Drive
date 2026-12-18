@@ -133,8 +133,6 @@ export default function AccessibilityFixtures() {
         onDownload={() => undefined}
         onPreview={() => undefined}
         onManualUpload={() => undefined}
-        onFolderUpload={() => undefined}
-        showFolderUpload
         onToggleSelection={() => undefined}
         onShare={() => undefined}
         onRename={() => undefined}

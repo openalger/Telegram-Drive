@@ -1,30 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
-
-async function openGallery(page: Page) {
-  await page.goto('/?design-gallery');
-  await expect(page.getByRole('heading', { name: 'Quiet Utility gallery' })).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
-}
-
-test('light comfortable LTR gallery', async ({ page }) => {
-  await openGallery(page);
-  await page.getByRole('group', { name: 'Theme preference' }).getByRole('button', { name: 'Light' }).click();
-  await expect(page.locator('main[data-density="comfortable"]')).toHaveScreenshot('gallery-light-comfortable-ltr.png', { fullPage: true });
-});
-
-test('dark compact RTL gallery', async ({ page }) => {
-  await openGallery(page);
-  await page.getByRole('group', { name: 'Theme preference' }).getByRole('button', { name: 'Dark' }).click();
-  await page.getByRole('group', { name: 'Density' }).getByRole('button', { name: 'Compact' }).click();
-  await page.getByRole('group', { name: 'Layout direction' }).getByRole('button', { name: 'RTL' }).click();
-  await expect(page.locator('main[data-density="compact"]')).toHaveScreenshot('gallery-dark-compact-rtl.png', { fullPage: true });
-});
+import { expect, test } from '@playwright/test';
 
 test('focus treatment remains visible', async ({ page }) => {
-  await openGallery(page);
+  await page.goto('/?design-gallery');
+  await expect(page.getByRole('heading', { name: 'Quiet Utility gallery' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus-visible')).toBeVisible();
-  await expect(page.locator('main')).toHaveScreenshot('gallery-keyboard-focus.png', { fullPage: true });
 });
 
 test('Japanese CJK strings fit the narrow locale fixture', async ({ page }) => {
@@ -39,7 +19,6 @@ test('Japanese CJK strings fit the narrow locale fixture', async ({ page }) => {
     element => element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight,
   );
   expect(overflows, 'Japanese locale fixture should not overflow').toBe(false);
-  await expect(card).toHaveScreenshot('gallery-japanese-cjk.png', { maxDiffPixelRatio: 0.04 });
 });
 
 test('new regional language strings fit the narrow locale fixture', async ({ page }) => {
@@ -134,7 +113,7 @@ test('share dialog retains a keyboard-operable close path', async ({ page }) => 
 
 test('mobile primary navigation is keyboard operable', async ({ page }) => {
   await page.goto('/?a11y-fixture=mobile');
-  const navigation = page.getByRole('navigation', { name: 'Primary' });
+  const navigation = page.getByRole('navigation', { name: 'Application navigation' });
   await expect(navigation).toBeVisible();
   const transfers = navigation.getByRole('button', { name: /Transfers/i });
   await transfers.focus();

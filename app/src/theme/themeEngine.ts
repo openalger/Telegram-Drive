@@ -31,12 +31,12 @@ function parseHex(color: string): [number, number, number] | null {
 
 // Base tokens from App.css, with opaque equivalents for the quiet separators.
 const dark: ThemeColorPalette = {
-  bg: '#101114', surface: '#1b1c20', primary: '#2aabee', secondary: '#63a9ff',
-  text: '#f7f7f5', subtext: '#b2b3ba', border: '#323336', hover: '#28282c',
+  bg: '#17191c', surface: '#202327', primary: '#80b0ff', secondary: '#80b0ff',
+  text: '#f2f3f5', subtext: '#b2b8c2', border: '#363a40', hover: '#292d32',
 };
 const light: ThemeColorPalette = {
-  bg: '#f5f5f2', surface: '#fbfbf9', primary: '#0e78ad', secondary: '#2479c8',
-  text: '#1b1c1f', subtext: '#5d6068', border: '#e5e5e3', hover: '#f0f0ee',
+  bg: '#f5f5f4', surface: '#ffffff', primary: '#205dca', secondary: '#205dca',
+  text: '#202124', subtext: '#5c626b', border: '#dddeda', hover: '#f0efed',
 };
 
 function parseRgb(value: string): [number, number, number, number] | null {
@@ -70,6 +70,12 @@ function over(color: string, background: string): string {
   if (!base) return color;
   const channels = [0, 1, 2].map(i => Math.round(base[i] + rgba[3] * (rgba[i] - base[i])));
   return `rgb(${channels.join(',')})`;
+}
+
+function mix(color: string, background: string, weight: number): string {
+  const foreground = (parseHex(color) ?? parseRgb(color))!;
+  const base = (parseHex(background) ?? parseRgb(background))!;
+  return `rgb(${[0, 1, 2].map(i => Math.round(base[i] + weight * (foreground[i] - base[i]))).join(',')})`;
 }
 
 function relativeLuminance(color: string): number | null {
@@ -124,6 +130,10 @@ function contrastText(color: string): string {
 }
 
 function themeVariables(p: ThemeColorPalette, isDark: boolean) {
+  const bg = over(p.bg, isDark ? dark.bg : light.bg);
+  const surface = over(p.surface, bg);
+  const raised = mix(over(p.text, surface), surface, 0.06);
+  const tertiary = accessibleText(mix(over(p.subtext, bg), bg, 0.85), [bg, surface, raised, over(p.hover, surface)]);
   return {
     '--color-app-canvas': p.bg,
     '--color-app-sidebar': `color-mix(in srgb, ${p.surface} 90%, ${p.bg})`,
@@ -136,7 +146,7 @@ function themeVariables(p: ThemeColorPalette, isDark: boolean) {
     '--color-app-accent-contrast': contrastText(over(p.primary, over(p.surface, over(p.bg, isDark ? dark.bg : light.bg)))),
     '--color-app-text': p.text,
     '--color-app-text-secondary': p.subtext,
-    '--color-app-text-tertiary': `color-mix(in srgb, ${p.subtext} 72%, transparent)`,
+    '--color-app-text-tertiary': tertiary,
     '--color-app-border-subtle': `color-mix(in srgb, ${p.border} 62%, transparent)`,
     '--color-app-border': p.border,
     '--color-app-border-strong': `color-mix(in srgb, ${p.border} 72%, ${p.text})`,

@@ -2,9 +2,12 @@ import { sanitizeDisplayName } from '../../utils/displayName';
 import {useTranslation} from 'react-i18next';
 import { useRef, useState, useCallback, useEffect, useMemo, type RefObject } from 'react';
 import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual';
-import { DownloadCloud, Trash2, Pencil, CheckSquare, X, Check, FolderInput, MoreVertical, Eye, Link, Copy, Pin, PinOff } from 'lucide-react';
+import { DownloadCloud, Folder, FolderOpen, HardDrive, Trash2, Pencil, CheckSquare, X, Check, FolderInput, MoreVertical, Eye, Link, Copy, Pin, PinOff } from 'lucide-react';
 import { FileTypeIcon } from '../shared/FileTypeIcon';
+import { renameKind } from '../../services/fileIdentity';
 import { ActionPopover, ActionItem } from './ActionPopover';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '../ui/Sheet';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '../ui/DropdownMenu';
 import { TelegramFile, TelegramFolder } from '../../types';
 import i18n from '../../i18n';
 
@@ -48,6 +51,10 @@ export function TouchFileList({ files, isLoading, onDownload, onDelete, onPrevie
   const [scrollMargin, setScrollMargin] = useState(0);
   const LONG_PRESS_DURATION = 500;
   const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const dateFormatter = useMemo(() => new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' }), [i18n.language]);
+  useEffect(() => () => {
+    clearTimeout(longPressTimerRef.current ?? undefined);
+  }, []);
 
   useEffect(() => {
     const updateScrollMargin = () => {
@@ -76,10 +83,9 @@ export function TouchFileList({ files, isLoading, onDownload, onDelete, onPrevie
     enabled: !disableVirtualization,
     count: files.length,
     getScrollElement: () => scrollElementRef.current,
-    estimateSize: () => 82,
+    estimateSize: () => 72,
     overscan: 10,
-    gap: 10,
-    paddingEnd: 80,
+    gap: 0,
     getItemKey: index => files[index]?.id ?? index,
     scrollMargin,
   });
@@ -130,12 +136,8 @@ export function TouchFileList({ files, isLoading, onDownload, onDelete, onPrevie
         icon: <DownloadCloud className="w-4 h-4" />,
         onClick: () => onDownload(file),
       },
-      {
-        label: 'Rename',
-        icon: <Pencil className="w-4 h-4" />,
-        onClick: () => onRename(file),
-      },
     ];
+    if (renameKind(file)) actions.push({ label: 'Rename', icon: <Pencil className="w-4 h-4" />, onClick: () => onRename(file) });
     if (file.type !== 'folder' && onKeepOffline) {
       actions.push({
         label: 'Keep offline',
@@ -180,32 +182,17 @@ export function TouchFileList({ files, isLoading, onDownload, onDelete, onPrevie
 
   const renderFileRow = (file: TelegramFile, index: number, virtualRow?: VirtualItem) => {
     const isSelected = selectedIdSet.has(file.id);
+    const createdAt = file.created_at ? Date.parse(file.created_at) : Number.NaN;
+    const createdDate = Number.isFinite(createdAt) ? dateFormatter.format(createdAt) : '—';
     return (
       <div
         key={file.id}
         data-index={virtualRow ? index : undefined}
         ref={virtualRow ? rowVirtualizer.measureElement : undefined}
-        role="button"
-        tabIndex={0}
         onPointerDown={(e) => handlePointerDown(e, file)}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onClick={() => {
-          if (longPressFiredRef.current) {
-            longPressFiredRef.current = false;
-            return;
-          }
-          if (isSelectionActive) onToggleSelection(file.id);
-          else onPreview(file);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            if (isSelectionActive) onToggleSelection(file.id);
-            else onPreview(file);
-          }
-        }}
         style={virtualRow ? {
           position: 'absolute',
           top: 0,
@@ -213,32 +200,37 @@ export function TouchFileList({ files, isLoading, onDownload, onDelete, onPrevie
           width: '100%',
           transform: `translateY(${virtualRow.start - scrollMargin}px)`,
         } : undefined}
-        className={`flex items-center justify-between p-3.5 rounded-2xl bg-telegram-hover/15 border transition-all duration-200 cursor-pointer active:bg-telegram-hover/35 ${
-          isSelected ? 'border-telegram-primary/50 bg-telegram-primary/10' : 'border-telegram-border/20'
-        }`}
+        className={`mb-2 flex min-h-[70px] items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-app-text shadow-[0_1px_2px_rgba(0,0,0,0.04)] ${isSelected ? 'border-app-accent bg-app-selected' : 'border-app-border-subtle bg-app-surface'}`}
       >
-        <div className="flex items-center gap-3.5 min-w-0">
+        <button type="button" aria-pressed={isSelectionActive ? isSelected : undefined} onClick={() => {
+          if (longPressFiredRef.current) {
+            longPressFiredRef.current = false;
+            return;
+          }
+          if (isSelectionActive) onToggleSelection(file.id);
+          else onPreview(file);
+        }} className="quiet-control flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 py-1 text-start focus-visible:outline-2 focus-visible:outline-app-accent">
           {isSelectionActive && (
-            <div className={`flex-shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all duration-200 ${
+            <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
               isSelected
-                ? 'bg-telegram-primary border-telegram-primary text-black'
-                : 'border-telegram-border/50 bg-transparent'
+                ? 'bg-app-accent border-app-accent text-app-accent-contrast'
+                : 'border-app-border-strong bg-transparent'
             }`}>
               {isSelected && <Check className="w-3.5 h-3.5" />}
-            </div>
+            </span>
           )}
-          <div className="flex-shrink-0">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-app-surface-sunken ring-1 ring-inset ring-app-border-subtle" aria-hidden="true">
             <FileTypeIcon filename={file.name} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-telegram-text truncate max-w-[150px] leading-snug"><bdi dir="auto">{sanitizeDisplayName(file.name)}</bdi></p>
-            <div className="flex items-center gap-2 mt-1">
-              <span className="text-[10px] text-telegram-subtext/80 font-medium font-mono">{file.sizeStr}</span>
-              <span className="w-1 h-1 bg-telegram-border rounded-full" />
-              <span className="text-[10px] text-telegram-subtext/80 font-medium">{file.created_at || i18n.t("common.sync")}</span>
-            </div>
-          </div>
-        </div>
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-medium leading-snug"><bdi dir="auto">{sanitizeDisplayName(file.name)}</bdi></span>
+            <span className="mt-1 flex min-w-0 items-center gap-2 text-xs text-app-text-secondary">
+              <span className="shrink-0 font-mono">{file.sizeStr}</span>
+              <span aria-hidden="true">·</span>
+              <span className="truncate">{createdDate}</span>
+            </span>
+          </span>
+        </button>
 
         {!isSelectionActive && (
           <button
@@ -247,7 +239,8 @@ export function TouchFileList({ files, isLoading, onDownload, onDelete, onPrevie
               e.stopPropagation();
               setActionMenuFile(file);
             }}
-            className="flex-shrink-0 p-2 rounded-xl hover:bg-telegram-hover/40 active:bg-telegram-hover/60 text-telegram-subtext/60 hover:text-telegram-subtext transition-all duration-200"
+            type="button"
+            className="quiet-control flex min-h-11 min-w-11 shrink-0 items-center justify-center text-app-text-secondary hover:bg-app-hover hover:text-app-text focus-visible:outline-2 focus-visible:outline-app-accent"
             aria-label={i18n.t('common.action_name', { action: i18n.t('ui_copy.file_actions'), name: sanitizeDisplayName(file.name) })}
           >
             <MoreVertical className="w-4 h-4" aria-hidden="true" />
@@ -262,18 +255,18 @@ export function TouchFileList({ files, isLoading, onDownload, onDelete, onPrevie
       {isLoading && (
         <div className="flex flex-col items-center justify-center py-16 space-y-3 text-center">
           <div className="animate-spin rounded-full h-7 w-7 border-t-2 border-b-2 border-telegram-primary"></div>
-          <p className="text-xs text-telegram-subtext font-semibold">Retrieving your files...</p>
+          <p className="text-sm text-app-text-secondary">{i18n.t('common.loading')}</p>
         </div>
       )}
 
       {!isLoading && files.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-16 space-y-3 text-center px-4">
-          <div className="p-4 rounded-2xl bg-telegram-hover/10 text-telegram-subtext border border-telegram-border/10">
-            📁
+        <div className="flex flex-col items-center justify-center space-y-3 px-4 py-16 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-container border border-app-border bg-app-surface text-app-accent">
+            <FolderOpen className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h4 className="text-sm font-bold text-telegram-text">{i18n.t('transfer_copy.folder_empty')}</h4>
-          <p className="text-xs text-telegram-subtext max-w-xs leading-relaxed">
-            Upload files or synchronise folders to begin managing content.
+          <h4 className="text-app-title font-semibold text-app-text">{i18n.t('transfer_copy.folder_empty')}</h4>
+          <p className="max-w-xs text-metadata leading-relaxed text-app-text-secondary">
+            {i18n.t('first_file_guide.upload_description')}
           </p>
         </div>
       )}
@@ -281,7 +274,7 @@ export function TouchFileList({ files, isLoading, onDownload, onDelete, onPrevie
       {!isLoading && files.length > 0 && (
         <>
           {/* Selection mode toggle & batch action bar */}
-          <div className="flex items-center gap-2 mb-3">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
             <button
               onClick={() => {
                 if (isSelectionActive) {
@@ -289,27 +282,23 @@ export function TouchFileList({ files, isLoading, onDownload, onDelete, onPrevie
                 }
                 setSelectionMode(!selectionMode);
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 active:scale-95 ${
-                isSelectionActive
-                  ? 'bg-telegram-primary/20 text-telegram-primary border border-telegram-primary/30'
-                  : 'bg-telegram-hover/20 text-telegram-subtext border border-telegram-border/30'
-              }`}
+              className={`quiet-control flex min-h-11 items-center gap-1.5 px-3 text-xs font-medium ${isSelectionActive ? 'bg-app-selected text-app-accent' : 'text-app-text-secondary hover:bg-app-hover'}`}
             >
               <CheckSquare className="w-3.5 h-3.5" />
-              {isSelectionActive ? i18n.t('files.items_selected', { count: selectedIds.length }) : 'Select'}
+              {isSelectionActive ? i18n.t('files.items_selected', { count: selectedIds.length }) : i18n.t('ui_copy.select')}
             </button>
             {isSelectionActive && (
               <>
                 <button
                   onClick={onSelectAll}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold bg-telegram-hover/20 text-telegram-subtext border border-telegram-border/30 active:scale-95 transition-all duration-200"
+                  className="quiet-control flex min-h-11 items-center gap-1 border border-app-border px-2.5 text-xs font-medium text-app-text-secondary hover:bg-app-hover"
                 >
                   <Check className="w-3 h-3" />
                   {i18n.t("common.all")}
                 </button>
                 <button
                   onClick={onClearSelection}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-semibold bg-telegram-hover/20 text-telegram-subtext border border-telegram-border/30 active:scale-95 transition-all duration-200"
+                  className="quiet-control flex min-h-11 items-center gap-1 border border-app-border px-2.5 text-xs font-medium text-app-text-secondary hover:bg-app-hover"
                 >
                   <X className="w-3 h-3" />
                   {i18n.t("files.clear_selection")}
@@ -320,94 +309,61 @@ export function TouchFileList({ files, isLoading, onDownload, onDelete, onPrevie
 
           {/* Batch action bar - visible when items are selected */}
           {isSelectionActive && selectedIds.length > 0 && (
-            <div className="sticky top-0 z-10 flex items-center justify-center gap-3 p-3 mb-3 rounded-2xl bg-telegram-primary/10 border border-telegram-primary/20 backdrop-blur-md animate-in slide-in-from-top-2">
-              <button
-                onClick={onBulkDownload}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-telegram-primary/20 text-telegram-primary border border-telegram-primary/30 active:scale-95 transition-all duration-200"
-              >
-                <DownloadCloud className="w-3.5 h-3.5" />
-                {i18n.t('common.action_count', { action: i18n.t('files.download'), count: selectedIds.length })}
-              </button>
-              <button
-                onClick={() => setShowMovePicker(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 active:scale-95 transition-all duration-200"
-              >
-                <FolderInput className="w-3.5 h-3.5" />
-                {i18n.t('common.action_count', { action: i18n.t('files.move'), count: selectedIds.length })}
-              </button>
-              {onBulkShare && (
-                <button
-                  onClick={onBulkShare}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-teal-500/20 text-teal-400 border border-teal-500/30 active:scale-95 transition-all duration-200"
-                >
-                  <Link className="w-3.5 h-3.5" />
-                  {i18n.t('common.action_count', { action: i18n.t('files.share'), count: selectedIds.length })}
-                </button>
-              )}
-              <button
-                onClick={onBulkDelete}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/30 active:scale-95 transition-all duration-200"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Delete ({selectedIds.length})
-              </button>
+            <div className="sticky top-0 z-10 mb-2 flex items-center justify-between gap-2 border-b border-app-border bg-app-surface py-2">
+              <span className="text-sm text-app-text-secondary">{i18n.t('files.items_selected', { count: selectedIds.length })}</span>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><button type="button" className="quiet-control flex min-h-11 items-center gap-2 border border-app-border px-3 text-sm" aria-label={i18n.t('ui_copy.file_actions')}><MoreVertical className="h-4 w-4" />{i18n.t('ui_copy.file_actions')}</button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={onBulkDownload}><DownloadCloud className="h-4 w-4" />{i18n.t('files.download')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setShowMovePicker(true)}><FolderInput className="h-4 w-4" />{i18n.t('files.move')}</DropdownMenuItem>
+                  {onBulkShare && <DropdownMenuItem onSelect={onBulkShare}><Link className="h-4 w-4" />{i18n.t('files.share')}</DropdownMenuItem>}
+                  <DropdownMenuItem onSelect={onBulkDelete} className="text-app-danger"><Trash2 className="h-4 w-4" />{i18n.t('files.delete')}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           )}
 
           {/* Move-to-folder picker modal */}
-          {showMovePicker && (
-            <div
-              className="fixed inset-0 z-[150] flex items-center justify-center bg-black/50 backdrop-blur-sm"
-              onClick={() => setShowMovePicker(false)}
-            >
-              <div
-                className="bg-[#1c1c1c] border border-white/10 rounded-2xl p-5 w-[300px] max-h-[60vh] flex flex-col shadow-2xl"
-                onClick={e => e.stopPropagation()}
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-bold text-white">{i18n.t("files.move")} {selectedIds.length} file{selectedIds.length !== 1 ? 's' : ''} to...</h3>
+          <Sheet open={showMovePicker} onOpenChange={setShowMovePicker}>
+            <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto">
+              <SheetHeader><SheetTitle>{i18n.t('files.move_to_folder')}</SheetTitle><SheetDescription className="sr-only">{i18n.t('files.move_to_folder')}</SheetDescription></SheetHeader>
+                <div className="min-h-0 flex-1 space-y-1 p-4">
                   <button
-                    onClick={() => setShowMovePicker(false)}
-                    className="p-1.5 rounded-lg hover:bg-white/10 text-telegram-subtext"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-                <div className="flex-1 overflow-y-auto space-y-1 min-h-0">
-                  {/* Saved Messages */}
-                  <button
+                    type="button"
                     onClick={() => { onBulkMove(null); setShowMovePicker(false); }}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 ${
+                    className={`quiet-control flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3 text-start text-ui font-medium ${
                       activeFolderId === null
-                        ? 'bg-telegram-primary/10 text-telegram-primary'
-                        : 'text-telegram-subtext hover:bg-white/5'
+                        ? 'bg-app-selected text-app-accent'
+                        : 'text-app-text-secondary hover:text-app-text'
                     }`}
                   >
-                    📁 Saved Messages
+                    <HardDrive className="h-4 w-4 shrink-0 text-app-accent" aria-hidden="true" />
+                    {i18n.t('common.saved_messages')}
                   </button>
                   {folders
                     .filter(f => f.id !== activeFolderId)
                     .map(folder => (
                       <button
                         key={folder.id}
+                        type="button"
                         onClick={() => { onBulkMove(folder.id); setShowMovePicker(false); }}
-                        className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-telegram-subtext hover:bg-white/5 transition-all duration-200"
+                        className="quiet-control flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3 text-start text-ui font-medium text-app-text-secondary hover:text-app-text"
                       >
-                        📁 <bdi dir="auto">{sanitizeDisplayName(folder.name)}</bdi>
+                        <Folder className="h-4 w-4 shrink-0 text-app-text-tertiary" aria-hidden="true" />
+                        <span className="truncate"><bdi dir="auto">{sanitizeDisplayName(folder.name)}</bdi></span>
                       </button>
                     ))}
                   {folders.filter(f => f.id !== activeFolderId).length === 0 && (
-                    <p className="text-xs text-telegram-subtext/60 text-center py-4">{i18n.t('files.no_other_folders')}</p>
+                    <p className="py-4 text-center text-metadata text-app-text-tertiary">{i18n.t('files.no_other_folders')}</p>
                   )}
                 </div>
-              </div>
-            </div>
-          )}
+            </SheetContent>
+          </Sheet>
 
-          {/* File list — no more swipeable list, just tap-friendly rows with ⋮ menu */}
+          {/* Flat touch rows retain virtualized scrolling and long-press actions. */}
           <div
             ref={listRef}
-            className={disableVirtualization ? 'space-y-2.5' : 'relative'}
+            className="relative"
             style={disableVirtualization ? undefined : { height: `${rowVirtualizer.getTotalSize()}px` }}
           >
             {disableVirtualization

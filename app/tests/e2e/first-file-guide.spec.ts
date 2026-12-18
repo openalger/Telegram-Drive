@@ -11,7 +11,6 @@ for (const exit of ['Escape', 'Finish'] as const) {
       await page.keyboard.press('Escape');
       await expect(tour).toHaveCount(0);
       await expect(page.getByRole('dialog', { name: 'Start with your first file' })).toHaveCount(0);
-      await page.getByRole('button', { name: 'Preferences', exact: true }).first().click();
       await page.getByRole('button', { name: 'Help & FAQ', exact: true }).click();
       await page.getByRole('button', { name: 'Resume first-file guide', exact: true }).click();
     } else {
@@ -40,7 +39,6 @@ test('first-file guide resumes after dismissal and completes only after the same
   await guide.getByRole('button', { name: 'Do this later', exact: true }).click();
   await expect(guide).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Preferences', exact: true }).first().click();
   await page.getByRole('button', { name: 'Help & FAQ', exact: true }).click();
   await page.getByRole('dialog', { name: 'Help & FAQ', exact: true }).getByRole('button', { name: 'Resume first-file guide', exact: true }).click();
   guide = page.getByRole('dialog', { name: 'Start with your first file', exact: true });
@@ -127,7 +125,6 @@ test('a 4.2.1 profile with a completed concept tour skips the new guide until th
   await expect(page.getByText('Holiday folder photo.jpg', { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('dialog', { name: 'Start with your first file', exact: true })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Preferences', exact: true }).first().click();
   await page.getByRole('button', { name: 'Help & FAQ', exact: true }).click();
   const help = page.getByRole('dialog', { name: 'Help & FAQ', exact: true });
   await expect(help.getByRole('button', { name: 'Resume first-file guide', exact: true })).toBeVisible();

@@ -2,26 +2,59 @@ import { useState, useEffect } from 'react';
 import { type } from '@tauri-apps/plugin-os';
 import { invoke } from '@tauri-apps/api/core';
 
+export type DesktopOs = 'macos' | 'windows' | 'linux' | 'android' | 'ios' | 'web';
+
+function detectFallbackOs(): DesktopOs {
+  if (typeof navigator === 'undefined') return 'web';
+  const ua = navigator.userAgent.toLowerCase();
+  if (ua.includes('android')) return 'android';
+  if (ua.includes('iphone') || ua.includes('ipad') || ua.includes('ipod')) return 'ios';
+  if (ua.includes('mac os') || ua.includes('macintosh')) return 'macos';
+  if (ua.includes('windows')) return 'windows';
+  if (ua.includes('linux')) return 'linux';
+  return 'web';
+}
+
 export function usePlatform() {
-  const [platformInfo, setPlatformInfo] = useState({
-    isMobile: false,
-    isDesktop: true,
-    isAndroid: false,
-    isTelevision: false,
+  const [platformInfo, setPlatformInfo] = useState<{
+    isMobile: boolean;
+    isDesktop: boolean;
+    isAndroid: boolean;
+    isTelevision: boolean;
+    os: DesktopOs;
+    isTauriDesktop: boolean;
+  }>(() => {
+    const fallbackOs = detectFallbackOs();
+    const isMobile = fallbackOs === 'android' || fallbackOs === 'ios';
+    const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+    return {
+      isMobile,
+      isDesktop: !isMobile,
+      isAndroid: fallbackOs === 'android',
+      isTelevision: false,
+      os: fallbackOs,
+      isTauriDesktop: isTauri && !isMobile,
+    };
   });
 
   useEffect(() => {
+    const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
     try {
       const osType = type();
       const isAndroid = osType === 'android';
       const isIos = osType === 'ios';
       const isMobile = isAndroid || isIos;
+      const os: DesktopOs = osType === 'macos' || osType === 'windows' || osType === 'linux' || osType === 'android' || osType === 'ios'
+        ? osType
+        : detectFallbackOs();
 
       setPlatformInfo({
         isMobile,
         isDesktop: !isMobile,
         isAndroid,
         isTelevision: false,
+        os,
+        isTauriDesktop: isTauri && !isMobile,
       });
       if (isAndroid) {
         const detectTelevision = async () => {
@@ -50,6 +83,8 @@ export function usePlatform() {
         isDesktop: !isMobile,
         isAndroid,
         isTelevision,
+        os: detectFallbackOs(),
+        isTauriDesktop: isTauri && !isMobile,
       });
     }
   }, []);

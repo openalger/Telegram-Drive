@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { desktopFixture, openSettings } from './desktop-413-fixture';
+import { desktopFixture, openSettings, openTransfers } from './desktop-413-fixture';
 
 // Actual App/provider journeys; Telegram and OS IPC are controlled by the fixture.
 test('light-theme transfer status labels remain readable', async ({ page }) => {
@@ -8,10 +8,11 @@ test('light-theme transfer status labels remain readable', async ({ page }) => {
     { id: 'badge-failure', direction: 'upload', kind: 'local_upload', status: 'failed', filename: 'retry.zip', error: 'Connection interrupted' },
   ] });
   await page.goto('/'); await openSettings(page);
-  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+  const settings = page.getByTestId('settings-page');
   await settings.getByRole('button', { name: 'Themes', exact: true }).click();
   await settings.getByRole('button', { name: 'Light Mode', exact: true }).click();
   await settings.getByRole('button', { name: 'Done', exact: true }).click();
+  await openTransfers(page,'upload');
   for (const id of ['badge-success', 'badge-failure']) {
     const badge = page.getByTestId(`transfer-row-${id}`).locator('span.rounded-full').first();
     await expect(badge).toBeVisible();
@@ -37,7 +38,7 @@ for (const source of ['system', 'manual'] as const) {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await desktopFixture(page, { settings: { performanceMode: false } });
     await page.goto('/'); await openSettings(page);
-    const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
+    const dialog = page.getByTestId('settings-page');
     await dialog.getByRole('button', { name: 'Themes', exact: true }).click();
     await expect(dialog.getByRole('button', { name: 'Create New Theme', exact: true })).toBeVisible();
     const active = await dialog.evaluate(async element => {
@@ -80,7 +81,7 @@ for (const source of ['system', 'manual'] as const) {
     await expect(dialog.getByRole('switch', { name: 'Performance Mode', exact: true })).toHaveAttribute('aria-checked', String(source === 'manual'));
     await expect(page.locator('.settings-modal [data-ui-motion][aria-hidden="true"]')).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Done', exact: true }).click();
-    await expect(page.locator('[aria-labelledby="settings-dialog-title"]')).toHaveCount(0);
+    await expect(page.getByTestId('settings-page')).toHaveCount(0);
   });
 }
 

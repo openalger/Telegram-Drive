@@ -65,9 +65,9 @@ test('update phases, release notes and crash recovery react to language changes'
 test('the translated desktop preview keeps file navigation and zoom usable',async({page})=>{
  await desktopFixture(page,{extraPhoto:true,settings:{language:'es'}});await page.goto('/');
  await page.getByRole('group',{name:'Photos',exact:true}).click();
- await expect(page.getByRole('group',{name:'Holiday second photo.jpg',exact:true})).toBeVisible();
- const row=page.getByRole('group',{name:'Holiday folder photo.jpg',exact:true}).first();await expect(row).toBeVisible({timeout:30_000});
- await row.click({button:'right'});await page.getByRole('button',{name:'Vista previa',exact:true}).click();
+ await expect(page.getByRole('row',{name:'Holiday second photo.jpg',exact:true})).toBeVisible();
+ const row=page.getByRole('row',{name:'Holiday folder photo.jpg',exact:true}).first();await expect(row).toBeVisible({timeout:30_000});
+ await row.click({button:'right'});await page.getByRole('menuitem',{name:'Vista previa',exact:true}).click();
  await expect(page.getByRole('button',{name:'Cerrar vista previa',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Archivo anterior',exact:true})).toBeAttached();
  await expect(page.getByRole('button',{name:'Archivo siguiente',exact:true})).toBeAttached();
@@ -85,8 +85,8 @@ test('the translated desktop preview keeps file navigation and zoom usable',asyn
 test('file deletion confirms and reports the outcome in the saved language',async({page})=>{
  await desktopFixture(page,{settings:{language:'es'}});await page.goto('/');
  await page.getByRole('group',{name:'Photos',exact:true}).click();
- const row=page.getByRole('group',{name:'Holiday folder photo.jpg',exact:true});await expect(row).toBeVisible();
- await row.click({button:'right'});await page.getByRole('button',{name:'Eliminar',exact:true}).click();
+ const row=page.getByRole('row',{name:'Holiday folder photo.jpg',exact:true});await expect(row).toBeVisible();
+ await row.click({button:'right'});await page.getByRole('menuitem',{name:'Eliminar',exact:true}).click();
  const dialog=page.getByRole('dialog');await expect(dialog.getByRole('heading',{name:'Eliminar archivo',exact:true})).toBeVisible();
  await expect(dialog).toContainText('¿Seguro que quieres eliminar este archivo?');
  await dialog.getByRole('button',{name:'Eliminar',exact:true}).click();
@@ -96,8 +96,8 @@ test('file deletion confirms and reports the outcome in the saved language',asyn
 
 test('download confirmation localizes its destination summary and cancellation creates no job',async({page})=>{
  await desktopFixture(page,{settings:{language:'es'}});await page.goto('/');await page.getByRole('group',{name:'Photos',exact:true}).click();
- const row=page.getByRole('group',{name:'Holiday folder photo.jpg',exact:true});await expect(row).toBeVisible();await row.click({button:'right'});
- await page.getByRole('button',{name:'Descargar',exact:true}).click();
+ const row=page.getByRole('row',{name:'Holiday folder photo.jpg',exact:true});await expect(row).toBeVisible();await row.click({button:'right'});
+ await page.getByRole('menuitem',{name:'Descargar',exact:true}).click();
  const dialog=page.getByRole('dialog');await expect(dialog.getByRole('heading',{name:'Confirmar descarga',exact:true})).toBeVisible();
  await expect(dialog).toContainText('Archivos: 1');await expect(dialog).toContainText('/synthetic/Downloads');
  await dialog.getByRole('button',{name:'Cancelar',exact:true}).click();await expect(dialog).toBeHidden();
@@ -123,8 +123,8 @@ test('the recovery drill presents localized instructions and verifies without im
 
 test('file favorites use translated menu labels and preserve the account-scoped action',async({page})=>{
  await desktopFixture(page,{settings:{language:'es'}});await page.goto('/');await page.getByRole('group',{name:'Photos',exact:true}).click();
- const row=page.getByRole('group',{name:'Holiday folder photo.jpg',exact:true});await expect(row).toBeVisible();await row.click({button:'right'});
- await page.getByRole('button',{name:'Añadir a Favoritos',exact:true}).click();
+ const row=page.getByRole('row',{name:'Holiday folder photo.jpg',exact:true});await expect(row).toBeVisible();await row.click({button:'right'});
+ await page.getByRole('menuitem',{name:'Añadir a Favoritos',exact:true}).click();
  await expect(page.getByText('Añadido a Favoritos',{exact:true})).toBeVisible();
  const calls=await nativeCalls(page,'cmd_set_file_activity_flag');expect(calls).toHaveLength(1);
  expect(calls[0].args).toMatchObject({flag:'favorite',value:true,ownerId:'101',folderId:9,messageId:42});
@@ -132,10 +132,10 @@ test('file favorites use translated menu labels and preserve the account-scoped 
 
 test('a loaded desktop language is published to native UI after the application applies it',async({page})=>{
  const es=JSON.parse(await readFile(new URL('../../src/i18n/locales/es.json',import.meta.url),'utf8'));
- await desktopFixture(page,{settings:{language:'es'}});await page.goto('/');await expect(page.getByRole('group',{name:'Holiday folder photo.jpg',exact:true})).toBeVisible();await expect(page.locator('html')).toHaveAttribute('lang','es');
+ await desktopFixture(page,{settings:{language:'es'}});await page.goto('/');await expect(page.getByRole('row',{name:'Holiday folder photo.jpg',exact:true})).toBeVisible();await expect(page.locator('html')).toHaveAttribute('lang','es');
  await expect.poll(async()=>{const calls=await nativeCalls(page,'cmd_set_native_language');return calls.at(-1)?.args.language;}).toBe('es');
- await page.getByRole('button',{name:es.common.preferences,exact:true}).click();await page.getByRole('menu').getByRole('button',{name:es.common.preferences,exact:true}).click();
- await page.getByRole('dialog').getByRole('combobox',{name:es.settings.app_language,exact:true}).selectOption('ar');
+ await page.locator('[data-app-page="settings"]').click();
+ await page.getByTestId('settings-page').getByRole('combobox',{name:es.settings.app_language,exact:true}).selectOption('ar');
  await expect(page.locator('html')).toHaveAttribute('lang','ar');await expect(page.locator('html')).toHaveAttribute('dir','rtl');
  await expect.poll(async()=>{const calls=await nativeCalls(page,'cmd_set_native_language');return calls.at(-1)?.args.language;}).toBe('ar');
  expect(await nativeCalls(page,'cmd_begin_supporter_checkout')).toHaveLength(0);
@@ -164,7 +164,7 @@ test('local access explanations localize credential and encryption boundaries wi
  await expect(explanation).toContainText('Cada solicitud debe incluir la clave de API generada.');
  await expect(explanation).toContainText('el acceso local no evita el cifrado.');
  await page.keyboard.press('Escape');await expect(explanation).toHaveCount(0);await expect(opener).toBeFocused();await page.keyboard.press('Tab');expect(await settings.evaluate(element=>element.contains(document.activeElement))).toBe(true);
- await settings.getByRole('button',{name:es.settings.tab_advanced,exact:true}).click();await settings.getByRole('button',{name:/^WebDAV/}).click();
+ await settings.getByRole('button',{name:es.settings.tab_advanced,exact:true}).click();await settings.getByRole('button',{name:es.settings.tab_webdav,exact:true}).click();
  await settings.getByRole('button',{name:es.access_copy?.webdav_open ?? 'Understand WebDAV permissions',exact:true}).click();
  const dav=page.getByRole('dialog',{name:'Cómo funciona el acceso WebDAV',exact:true});await expect(dav).toBeVisible();
  await expect(dav).toContainText('/dav/<token>/');await expect(dav).toContainText('El acceso como invitado o anónimo sin ese token no está permitido.');

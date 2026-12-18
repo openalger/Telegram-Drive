@@ -93,7 +93,9 @@
     "download_folder_to": "将文件夹下载到…",
     "upload_folder_picker": "选择要上传的文件夹",
     "show_in_folder": "在文件夹中显示",
-    "webdav_settings": "WebDAV 设置"
+    "webdav_settings": "WebDAV 设置",
+    "actions": "操作",
+    "default": "默认"
   },
   "existing_channel_help": {
     "title": "使用已有的 Telegram 频道",
@@ -506,7 +508,9 @@
     "drop_hint_other": "松开以将 {{count}} 个文件加入队列",
     "drop_not_available": "拖放功能不可用",
     "drop_browser_help": "请使用桌面应用拖放文件，或打开上传对话框。",
-    "open_upload_dialog": "打开上传对话框"
+    "open_upload_dialog": "打开上传对话框",
+    "select": "选择",
+    "deselect": "取消选择"
   },
   "archive": {
     "extract": "解压",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "基本设置",
     "nav_security": "安全与隐私",
     "nav_connections": "连接",
-    "nav_support": "支持"
+    "nav_support": "支持",
+    "select": "选择"
   },
   "recovery_copy": {
     "drill_required": "必须进行恢复演练",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "要永久删除此账号已保存的会话、本地数据库和保管库吗？请先备份恢复包。",
     "remove_primary": "要移除此账号已保存的会话吗？数据库和保管库将保留在此设备上。",
     "sign_out": "要退出此账号吗？数据库和保管库将保留在此设备上。"
+  },
+  "navigation": {
+    "library": "资料库",
+    "manage_groups": "管理分组",
+    "command_palette": "命令面板",
+    "application": "应用导航",
+    "more_views": "更多文件视图",
+    "group_color": "分组颜色 {{color}}",
+    "group_save_failed": "分组保存失败，请重试。"
   }
 }

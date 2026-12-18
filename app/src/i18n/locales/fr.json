@@ -93,7 +93,9 @@
     "download_folder_to": "Télécharger le dossier vers…",
     "upload_folder_picker": "Choisir le dossier à envoyer",
     "show_in_folder": "Afficher dans le dossier",
-    "webdav_settings": "Paramètres WebDAV"
+    "webdav_settings": "Paramètres WebDAV",
+    "actions": "Opérations",
+    "default": "Par défaut"
   },
   "existing_channel_help": {
     "title": "Utiliser un canal Telegram existant",
@@ -508,7 +510,9 @@
     "drop_not_available": "Le glisser-déposer n'est pas disponible",
     "drop_browser_help": "Utilisez l'application de bureau pour déposer des fichiers ou ouvrez la boîte de dialogue d'envoi.",
     "open_upload_dialog": "Ouvrir la boîte de dialogue d'envoi",
-    "drop_hint_many": "Relâchez pour mettre {{count}} fichiers en attente"
+    "drop_hint_many": "Relâchez pour mettre {{count}} fichiers en attente",
+    "select": "Sélectionner",
+    "deselect": "Désélectionner"
   },
   "archive": {
     "extract": "Extraire",
@@ -1393,7 +1397,8 @@
     "nav_essentials": "Essentiels",
     "nav_security": "Sécurité et confidentialité",
     "nav_connections": "Connexions",
-    "nav_support": "Soutien"
+    "nav_support": "Soutien",
+    "select": "Sélectionner"
   },
   "recovery_copy": {
     "drill_required": "Test de récupération obligatoire",
@@ -1722,5 +1727,14 @@
     "remove_secondary": "Supprimer définitivement cette session enregistrée, les bases de données locales et le coffre ? Sauvegardez d’abord le paquet de récupération.",
     "remove_primary": "Supprimer cette session enregistrée ? Les bases de données et le coffre restent sur cet appareil.",
     "sign_out": "Se déconnecter de ce compte ? Les bases de données et le coffre restent sur cet appareil."
+  },
+  "navigation": {
+    "library": "Bibliothèque",
+    "manage_groups": "Gérer les groupes",
+    "command_palette": "Palette de commandes",
+    "application": "Navigation de l’application",
+    "more_views": "Autres vues des fichiers",
+    "group_color": "Couleur du groupe {{color}}",
+    "group_save_failed": "Impossible d’enregistrer le groupe. Réessayez."
   }
 }

@@ -143,7 +143,7 @@ for (const action of ['close', 'navigation', 'vault lock', 'profile switch']) {
     if (action === 'profile switch') {
       await page.evaluate(() => (window as any).__desktopTest.accountControl.select(202));
       await expect(page.getByRole('button', {name:'Accounts · Bob @bob'})).toBeVisible();
-      await expect(page.getByRole('group', {name:'work-b.pdf'})).toBeVisible();
+      await expect(page.getByRole('group', {name:'Work saved video.mp4',exact:true})).toBeVisible();
     }
     await expect(player).toHaveCount(0);
     await page.evaluate(async () => {

@@ -15,6 +15,7 @@ async function openTransfers(page: Page) {
   await page.goto('/');
   // The transfer list can be empty or have no eligible retries.
   await expect.poll(async () => (await nativeCalls(page, 'cmd_transfer_list')).length, { timeout: 30_000 }).toBeGreaterThan(0);
+  await page.locator('[data-app-page="transfers"]').click();
 }
 async function release(page: Page) {
   await page.evaluate(() => (window as any).__desktopTest.releaseRetry());
@@ -106,6 +107,7 @@ test('an account change stops the old batch and cannot retry the new account wor
   await page.evaluate(() => { (window as any).__desktopTest.owner = '202'; document.dispatchEvent(new Event('visibilitychange')); });
   await expect(page.getByText('Work folder photo.jpg', { exact: true })).toBeVisible();
   await release(page);
+  await page.locator('[data-app-page="transfers"]').click();
   await expect(retryAll(page)).toBeEnabled();
   expect(await nativeCalls(page, command)).toHaveLength(1);
   expect((await states(page)).every((item: any) => item.status === 'failed')).toBe(true);

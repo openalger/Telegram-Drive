@@ -40,12 +40,12 @@ test('switching clears old files and binds workspace, cleanup and packs to the n
     await openSettings(page);
     await expect(page.getByRole('button', { name: 'Lifetime license purchased' })).toBeVisible();
     await expect(page.locator('iframe[title="Sponsored"]')).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Your library', exact: true }).click();
+    await page.getByTestId('settings-page').getByRole('button', { name: 'Done', exact: true }).click();
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
     const hub = page.getByTestId('workspace-hub');
-    await hub.getByRole('button', { name: 'Cleanup', exact: true }).click();
+    await hub.getByRole('tab', { name: 'Cleanup', exact: true }).click();
     await expect(hub.getByRole('heading', { name: 'Review and clean up' })).toBeVisible();
-    await hub.getByRole('button', { name: 'Offline packs', exact: true }).click();
+    await hub.getByRole('tab', { name: 'Offline packs', exact: true }).click();
     for (const command of ['cmd_workspace_read', 'cmd_cleanup_duplicates', 'cmd_offline_packs_list']) {
         await expect.poll(async () => (await nativeCalls(page, command)).at(-1)?.args.ownerId).toBe('202');
     }

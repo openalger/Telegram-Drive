@@ -1,8 +1,8 @@
 import {expect,test,type Page} from '@playwright/test';
 import axe from 'axe-core';
-import {desktopFixture,nativeCalls,openSettings} from './desktop-fixture';
+import {desktopFixture,nativeCalls,openSettings,openTransfers} from './desktop-fixture';
 
-async function audit(page:Page,context='[role="dialog"][aria-modal="true"]') {
+async function audit(page:Page,context='[data-testid="settings-page"]') {
   await page.evaluate(async()=>{
     await Promise.allSettled(document.getAnimations().filter(animation=>Number.isFinite(animation.effect?.getComputedTiming().endTime)).map(animation=>animation.finished));
   });
@@ -15,7 +15,7 @@ async function audit(page:Page,context='[role="dialog"][aria-modal="true"]') {
 
 async function encryption(page:Page) {
   await openSettings(page);
-  const dialog=page.getByRole('dialog');
+  const dialog=page.getByTestId('settings-page');
   await dialog.getByRole('button',{name:'Encryption',exact:true}).click();
   await expect(dialog.getByText('Protect Filenames & Metadata',{exact:true})).toBeVisible();
   return dialog;
@@ -25,17 +25,17 @@ test('all twelve Settings tabs and expanded network controls pass axe',async ({p
   test.setTimeout(120_000);
   await desktopFixture(page,{encryptionReady:true,vaultState:'unlocked',networkEnabled:true,settings:{proxyEnabled:true,vpnEnabled:true,bandwidth_schedule:true}});
   await page.goto('/');await openSettings(page);
-  const dialog=page.getByRole('dialog');
+  const dialog=page.getByTestId('settings-page');
   const findings:{tab:string;violations:unknown}[]=[];
   for(const tab of ['General','Themes','Privacy','Encryption','Folder Sync','Sharing','Advanced','Lifetime license purchased','About']) {
     await dialog.getByRole('button',{name:tab,exact:true}).click();
-    await expect(dialog.locator('#settings-dialog-title + p')).toHaveText(tab);
+    await expect(dialog.getByRole('button',{name:tab,exact:true})).toHaveAttribute('aria-current','page');
     await page.waitForTimeout(180); // Outgoing tab animation must finish before inspecting the active view.
     findings.push({tab,violations:await audit(page)});
   }
   for(const tab of ['WebDAV','Proxy','VPN & network','REST API']) {
     await dialog.getByRole('button',{name:'Advanced',exact:true}).click();
-    await dialog.getByRole('button',{name:new RegExp(`^${tab}`)}).click();
+    await dialog.locator('[data-settings-pane="advanced"]').getByRole('button',{name:new RegExp(`^${tab}`)}).click();
     await page.waitForTimeout(180);
     findings.push({tab,violations:await audit(page)});
   }
@@ -72,20 +72,24 @@ for(const vaultState of ['none','locked'] as const) test(`vault ${vaultState} pa
 
 test('populated Transfer Center actions and states pass axe through the native event boundary',async ({page})=>{
   await desktopFixture(page,{populatedTransfers:true});await page.goto('/');
-  const center=page.getByRole('complementary',{name:'Transfer activity',exact:true});
-  await expect(center).toContainText('Fixture download.bin');
-  expect(await audit(page,'aside[aria-label="Transfer activity"]')).toEqual([]);
-  const sections=center.locator('section');
-  await sections.filter({hasText:'Fixture download.bin'}).getByRole('button',{name:'Pause Downloads',exact:true}).click();
-  await expect(sections.filter({hasText:'Fixture download.bin'})).toContainText('Paused');
-  await sections.filter({hasText:'Fixture download.bin'}).getByRole('button',{name:'Resume Downloads',exact:true}).click();
-  await expect(sections.filter({hasText:'Fixture download.bin'})).toContainText('Downloading');
+  await openTransfers(page,'download');
+  const center=page.getByTestId('transfer-center');
+  const downloads=center.getByRole('region',{name:'Downloads',exact:true});
+  const download=page.getByTestId('transfer-row-download-active');
+  await expect(download).toContainText('Fixture download.bin');
+  expect(await audit(page,'[data-testid="transfer-center"]')).toEqual([]);
+  await downloads.getByRole('button',{name:'Pause Downloads',exact:true}).click();
+  await expect(download).toContainText('Paused');
+  await downloads.getByRole('button',{name:'Resume Downloads',exact:true}).click();
+  await expect(download).toContainText('Downloading');
+  await center.getByRole('tab',{name:/^Uploads/}).click();
   await center.getByRole('button',{name:'Retry this file: Fixture retry.bin',exact:true}).click();
   await expect.poll(async()=> (await nativeCalls(page,'cmd_transfer_retry')).length).toBe(1);
-  await center.getByRole('button',{name:'Cancel Fixture download.bin',exact:true}).click();
-  await expect(center).toContainText('Cancelled');
-  expect(await audit(page,'aside[aria-label="Transfer activity"]')).toEqual([]);
-  await sections.filter({hasText:'Fixture download.bin'}).getByRole('button',{name:'Clear',exact:true}).click();
+  expect(await audit(page,'[data-testid="transfer-center"]')).toEqual([]);
+  await center.getByRole('tab',{name:/^Downloads/}).click();
+  await download.getByRole('button',{name:'Cancel Fixture download.bin',exact:true}).click();
+  await expect(download).toContainText('Cancelled');
+  await downloads.getByRole('button',{name:'Clear',exact:true}).click();
   await expect(center).not.toContainText('Fixture finished.bin');
 });
 

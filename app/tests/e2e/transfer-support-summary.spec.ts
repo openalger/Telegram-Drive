@@ -11,7 +11,7 @@ test('transfer support summary previews useful states and excludes sentinel priv
     }],
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Your library', exact: true }).click();
+  await page.getByRole('button', { name: 'Library', exact: true }).click();
   const tabs = page.getByRole('navigation', { name: 'Library views', exact: true });
   await tabs.getByRole('button', { name: 'Activity', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Transfer activity', exact: true })).toBeVisible();
@@ -47,7 +47,7 @@ for (const total of [500, 501]) {
     }));
     await desktopFixture(page, { activityJobs });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Your library', exact: true }).click();
+    await page.getByRole('button', { name: 'Library', exact: true }).click();
     await page.getByRole('navigation', { name: 'Library views' }).getByRole('button', { name: 'Activity' }).click();
     await page.getByRole('button', { name: 'Preview diagnostic report' }).click();
     const body = JSON.parse(await page.getByRole('textbox', { name: 'Diagnostic report preview' }).inputValue());

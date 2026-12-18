@@ -37,7 +37,7 @@ test('the default upload mode is an explicit Ask every time preference', async (
   await ready(page);
   await openEncryptionSettings(page);
   await expect(preference(page)).toHaveValue('ask');
-  await page.keyboard.press('Escape');
+  await page.locator('[data-app-page="files"]').click();
   await page.getByRole('button', { name: 'Upload', exact: true }).click();
   await expect(chooser(page)).toBeVisible();
   await chooser(page).getByRole('button', { name: /^Store Upload normally/ }).click();
@@ -58,12 +58,12 @@ test('the selected default survives restart and switching back to Ask restores t
   await page.reload();
   await openEncryptionSettings(page);
   await expect(preference(page)).toHaveValue('standard');
-  await page.keyboard.press('Escape');
+  await page.locator('[data-app-page="files"]').click();
   await page.getByRole('button', { name: 'Upload', exact: true }).click();
   expect(await expectQueued(page)).toHaveLength(2);
   await openEncryptionSettings(page);
   await preference(page).selectOption('ask');
-  await page.keyboard.press('Escape');
+  await page.locator('[data-app-page="files"]').click();
   await page.getByRole('button', { name: 'Upload', exact: true }).click();
   await expect(chooser(page)).toBeVisible();
   await chooser(page).getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -79,7 +79,7 @@ test('resetting preferences restores Ask every time', async ({ page }) => {
   await page.getByRole('button', { name: 'No thanks', exact: true }).click();
   await page.getByRole('button', { name: 'Skip drive introduction', exact: true }).click();
   await expect(preference(page)).toHaveValue('ask');
-  await page.keyboard.press('Escape');
+  await page.locator('[data-app-page="files"]').click();
   await page.getByRole('button', { name: 'Upload', exact: true }).click();
   await expect(chooser(page)).toBeVisible();
   expect(await nativeCalls(page, 'cmd_transfer_enqueue_many')).toHaveLength(0);
@@ -90,7 +90,7 @@ test('an invalid saved preference falls back to an explicit upload choice', asyn
   await ready(page);
   await openEncryptionSettings(page);
   await expect(preference(page)).toHaveValue('ask');
-  await page.keyboard.press('Escape');
+  await page.locator('[data-app-page="files"]').click();
   await page.getByRole('button', { name: 'Upload', exact: true }).click();
   await expect(chooser(page)).toBeVisible();
   expect(await nativeCalls(page, 'cmd_transfer_enqueue_many')).toHaveLength(0);
@@ -273,7 +273,7 @@ test('the default remains changeable while encryption is unavailable', async ({ 
   await ready(page);
   await openEncryptionSettings(page);
   await preference(page).selectOption('standard');
-  await page.keyboard.press('Escape');
+  await page.locator('[data-app-page="files"]').click();
   await page.getByRole('button', { name: 'Upload', exact: true }).click();
   expect(await expectQueued(page)).toEqual(expect.arrayContaining([expect.objectContaining({ protectionMode: 'standard' })]));
 });
@@ -344,7 +344,7 @@ test('changing the default cannot downgrade protection on a queued upload retry'
   await ready(page);
   await openEncryptionSettings(page);
   await preference(page).selectOption('standard');
-  await page.keyboard.press('Escape');
+  await page.locator('[data-app-page="transfers"]').click();
   const row = page.getByTestId('transfer-row-protected-retry');
   await row.getByRole('button', { name: /Retry this file/ }).click();
   await expect(row).toContainText('Queued');
@@ -373,10 +373,11 @@ test('Always Standard applies to native drops, zipped folders and URL uploads', 
   await ready(page);
   await page.evaluate(() => (window as any).__desktopTest.emit('tauri://drag-drop', { paths: ['/fixtures/Dropped.txt'], position: { x: 300, y: 300 } }));
   expect((await expectQueued(page))[0]).toMatchObject({ filename: 'Dropped.txt', folderId: 9, protectionMode: 'standard' });
-  await page.getByRole('button', { name: 'Upload Folder...', exact: true }).click();
+  await page.getByRole('button', { name: 'Preferences', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Upload Folder', exact: true }).click();
   expect((await expectQueued(page, 2))[0]).toMatchObject({ filename: 'Archive.zip', folderId: 9, protectionMode: 'standard' });
   await page.getByRole('button', { name: 'Preferences', exact: true }).click();
-  await page.getByRole('menu').getByRole('button', { name: 'Remote Upload', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Remote Upload', exact: true }).click();
   const remote = page.getByRole('dialog', { name: 'Remote Upload (URL)', exact: true });
   await remote.getByPlaceholder('https://example.com/file.zip').fill('https://example.invalid/Remote.zip');
   await remote.getByRole('combobox').selectOption('9');

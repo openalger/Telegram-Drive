@@ -93,7 +93,9 @@
     "download_folder_to": "Descargar carpeta en…",
     "upload_folder_picker": "Seleccionar carpeta para subir",
     "show_in_folder": "Mostrar en carpeta",
-    "webdav_settings": "Ajustes de WebDAV"
+    "webdav_settings": "Ajustes de WebDAV",
+    "actions": "Acciones",
+    "default": "Predeterminado"
   },
   "existing_channel_help": {
     "title": "Usar un canal de Telegram existente",
@@ -508,7 +510,9 @@
     "drop_not_available": "Arrastrar y soltar no está disponible",
     "drop_browser_help": "Usa la aplicación de escritorio para soltar archivos o abre el diálogo de carga.",
     "open_upload_dialog": "Abrir diálogo de carga",
-    "drop_hint_many": "Suelta para añadir {{count}} archivos a la cola"
+    "drop_hint_many": "Suelta para añadir {{count}} archivos a la cola",
+    "select": "Seleccionar",
+    "deselect": "Deseleccionar"
   },
   "archive": {
     "extract": "Extraer",
@@ -1393,7 +1397,8 @@
     "nav_essentials": "Esenciales",
     "nav_security": "Seguridad y privacidad",
     "nav_connections": "Conexiones",
-    "nav_support": "Ayuda"
+    "nav_support": "Ayuda",
+    "select": "Seleccionar"
   },
   "recovery_copy": {
     "drill_required": "Prueba obligatoria de recuperación",
@@ -1722,5 +1727,14 @@
     "remove_secondary": "¿Eliminar definitivamente esta sesión guardada, las bases de datos locales y la bóveda? Haz primero una copia de seguridad del paquete de recuperación.",
     "remove_primary": "¿Eliminar esta sesión guardada? Sus bases de datos y su bóveda seguirán en este dispositivo.",
     "sign_out": "¿Cerrar la sesión de esta cuenta? Sus bases de datos y su bóveda seguirán en este dispositivo."
+  },
+  "navigation": {
+    "library": "Biblioteca",
+    "manage_groups": "Gestionar grupos",
+    "command_palette": "Paleta de comandos",
+    "application": "Navegación de la aplicación",
+    "more_views": "Más vistas de archivos",
+    "group_color": "Color del grupo {{color}}",
+    "group_save_failed": "No se pudo guardar el grupo. Inténtalo de nuevo."
   }
 }

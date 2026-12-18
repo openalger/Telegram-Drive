@@ -93,7 +93,9 @@
     "download_folder_to": "Scarica cartella in…",
     "upload_folder_picker": "Seleziona cartella da caricare",
     "show_in_folder": "Mostra nella cartella",
-    "webdav_settings": "Impostazioni WebDAV"
+    "webdav_settings": "Impostazioni WebDAV",
+    "actions": "Azioni",
+    "default": "Predefinito"
   },
   "existing_channel_help": {
     "title": "Usa un canale Telegram esistente",
@@ -508,7 +510,9 @@
     "drop_not_available": "Il trascinamento non è disponibile",
     "drop_browser_help": "Usa l'app desktop per trascinare i file oppure apri la finestra di caricamento.",
     "open_upload_dialog": "Apri finestra di caricamento",
-    "drop_hint_many": "Rilascia per mettere in coda {{count}} file"
+    "drop_hint_many": "Rilascia per mettere in coda {{count}} file",
+    "select": "Seleziona",
+    "deselect": "Deseleziona"
   },
   "archive": {
     "extract": "Estrai",
@@ -1393,7 +1397,8 @@
     "nav_essentials": "Essenziali",
     "nav_security": "Sicurezza e privacy",
     "nav_connections": "Connessioni",
-    "nav_support": "Supporto"
+    "nav_support": "Supporto",
+    "select": "Seleziona"
   },
   "recovery_copy": {
     "drill_required": "Prova di recupero obbligatoria",
@@ -1722,5 +1727,14 @@
     "remove_secondary": "Eliminare definitivamente questa sessione salvata, i database locali e il vault? Prima fai una copia di sicurezza del pacchetto di recupero.",
     "remove_primary": "Rimuovere questa sessione salvata? I database e il vault restano su questo dispositivo.",
     "sign_out": "Uscire da questo account? I database e il vault restano su questo dispositivo."
+  },
+  "navigation": {
+    "library": "Libreria",
+    "manage_groups": "Gestisci gruppi",
+    "command_palette": "Tavolozza dei comandi",
+    "application": "Navigazione dell’app",
+    "more_views": "Altre viste dei file",
+    "group_color": "Colore del gruppo {{color}}",
+    "group_save_failed": "Impossibile salvare il gruppo. Riprova."
   }
 }

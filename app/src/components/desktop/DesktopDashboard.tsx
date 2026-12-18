@@ -28,6 +28,7 @@ import { formatBytes, isMediaFile, isPdfFile, isArchiveFile, isImageFile, copyTo
 
 // Components
 import { Sidebar } from './dashboard/Sidebar';
+import { WindowTitlebar } from './dashboard/WindowTitlebar';
 import { TopBar } from './dashboard/TopBar';
 import { FileExplorer, type SortDirection, type SortField } from './dashboard/FileExplorer';
 import { ExternalDropBlocker } from './dashboard/ExternalDropBlocker';
@@ -36,6 +37,7 @@ import { DesktopAdBanner } from './dashboard/DesktopAdBanner';
 import { LazyFeatureBoundary } from '../shared/LazyFeatureBoundary';
 import { SyncDashboard } from './sync/SyncDashboard';
 import { Files } from 'lucide-react';
+import type { WorkspacePage } from './dashboard/WorkspaceCommand';
 
 // Hooks
 import { useTelegramConnection } from '../../hooks/useTelegramConnection';
@@ -75,15 +77,23 @@ const LazyRenameFileModal = lazy(() => import('./dashboard/RenameFileModal').the
 const LazyKeyboardShortcutsDialog = lazy(() => import('./dashboard/KeyboardShortcutsDialog').then(module => ({ default: module.KeyboardShortcutsDialog })));
 const LazyDriveConceptTour = lazy(() => import('./dashboard/DriveConceptTour').then(module => ({ default: module.DriveConceptTour })));
 const LazyFirstFileGuide = lazy(() => import('./dashboard/FirstFileGuide').then(module => ({ default: module.FirstFileGuide })));
+const LazyFileInspector = lazy(() => import('./dashboard/FileInspector').then(module => ({ default: module.FileInspector })));
+const LazyFileStageLayout = lazy(() => import('./dashboard/FileStageLayout').then(module => ({ default: module.FileStageLayout })));
+const LazyWorkspaceCommand = lazy(() => import('./dashboard/WorkspaceCommand').then(module => ({ default: module.WorkspaceCommand })));
 
 export function Dashboard({ onLogout }: { onLogout: () => void }) {
     const queryClient = useQueryClient();
     const { t } = useTranslation();
+    const [activePage, setActivePage] = useState<WorkspacePage>('files');
+    const [commandOpen, setCommandOpen] = useState(false);
     const [workspaceKeys, setWorkspaceKeys] = useState<string[] | null>(null);
     const [workspaceInitialTab, setWorkspaceInitialTab] = useState<WorkspaceHubTab>('library');
     const [workspaceInitialQuery, setWorkspaceInitialQuery] = useState('');
     useEffect(() => {
-        const organize = (event: Event) => setWorkspaceKeys((event as CustomEvent<{ keys: string[] }>).detail.keys);
+        const organize = (event: Event) => {
+            setWorkspaceKeys((event as CustomEvent<{ keys: string[] }>).detail.keys);
+            setActivePage('library');
+        };
         window.addEventListener(ORGANIZE_FILES_EVENT, organize);
         return () => window.removeEventListener(ORGANIZE_FILES_EVENT, organize);
     }, []);
@@ -141,11 +151,12 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
 
     const [previewFile, setPreviewFile] = useState<TelegramFile | null>(null);
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
+    const [inspectorOpen, setInspectorOpen] = useState(false);
     const [moveRequest, setMoveRequest] = useState<{ ownerId: string; files: TelegramFile[] } | null>(null);
     const showMoveModal = moveRequest?.ownerId === accountId;
-    const [showSettings, setShowSettings] = useState(false);
-    const settingsModuleRequested = useRef(false);
-    if (showSettings) settingsModuleRequested.current = true;
+    const showSettings = activePage === 'settings';
+    const transferPageRequested = useRef(false);
+    if (activePage === 'transfers') transferPageRequested.current = true;
     const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab>('general');
     const [focusSupporter, setFocusSupporter] = useState(false);
     const [transferCenterOpenRequest, setTransferCenterOpenRequest] = useState(0);
@@ -155,7 +166,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     const [guideActionBusy, setGuideActionBusy] = useState(false);
     const [supporterOfferTrigger, setSupporterOfferTrigger] = useState<SupporterPromptTrigger | null>(null);
     const [createFolderRequest, setCreateFolderRequest] = useState(0);
-    const [activeSmartView, setActiveSmartView] = useState<SmartView | null>('recents');
+    const [activeSmartView, setActiveSmartView] = useState<SmartView | null>(null);
     const [insightSummary, setInsightSummary] = useState<{ scope: string; count: number; complete: boolean } | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
     const [searchFilters, setSearchFilters] = useState<FileSearchFilters>(DEFAULT_SEARCH_FILTERS);
@@ -244,7 +255,14 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     const [renameRequest, setRenameRequest] = useState<{ ownerId: string; file: TelegramFile } | null>(null);
     const renameFileTarget = renameRequest?.ownerId === accountId ? renameRequest.file : null;
     const moveFileTarget = showMoveModal && moveRequest?.files.length === 1 ? moveRequest.files[0] : null;
-    useEffect(() => { setSelectedIds([]); setMoveRequest(null); setRenameRequest(null); setInternalDrag(null); }, [accountId]);
+    const previousOwner = useRef<string | null>(null);
+    useEffect(() => {
+        setSelectedIds([]); setMoveRequest(null); setRenameRequest(null); setInternalDrag(null);
+        if (previousOwner.current !== null && previousOwner.current !== accountId) {
+            setActivePage('files'); setWorkspaceKeys(null); setCommandOpen(false); transferPageRequested.current = false;
+        }
+        previousOwner.current = accountId;
+    }, [accountId]);
 
     useEffect(() => {
         let cancelled = false;
@@ -254,10 +272,11 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
             const [disposeNavigation, disposeBackgroundHint] = await Promise.all([
                 listen<DesktopNavigationRequest>('desktop-navigation-request', ({ payload }) => {
                     if (payload.target === 'transfers') {
+                        setActivePage('transfers');
                         setTransferCenterOpenRequest(value => value + 1);
                     } else if (payload.target === 'settings') {
                         setSettingsInitialTab('general');
-                        setShowSettings(true);
+                        setActivePage('settings');
                     }
                 }),
                 listen('desktop-background-hint', () => {
@@ -288,7 +307,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         const openSettings = (event: Event) => {
             const tab = (event as CustomEvent<{ tab?: SettingsTab }>).detail?.tab ?? 'general';
             setSettingsInitialTab(tab);
-            setShowSettings(true);
+            setActivePage('settings');
         };
         window.addEventListener('telegram-drive-open-settings', openSettings);
         return () => window.removeEventListener('telegram-drive-open-settings', openSettings);
@@ -372,10 +391,6 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     const { uploadQueue, handleManualUpload, handleFolderUpload, handleDropUpload, handleUrlUpload, clearFinished: clearUploads, cancelAll: cancelUploads, pauseAll: pauseUploads, resumeAll: resumeUploads, cancelItem: cancelUploadItem, retryItem: retryUploadItem, retryFailed: retryFailedUploads, retryingFailed: retryingFailedUploads } = useFileUpload(activeFolderId, store, undefined, undefined, accountId ?? undefined);
     const { downloadQueue, queueDownload, queueBulkDownload, clearFinished: clearDownloads, cancelAll: cancelDownloads, pauseAll: pauseDownloads, resumeAll: resumeDownloads, cancelItem: cancelDownloadItem, retryItem: retryDownloadItem } = useFileDownload(store, undefined, undefined, accountId ?? undefined);
 
-    // Keep the user's sort and expanded state across empty queues. Native
-    // navigation can also request the panel before any transfers arrive.
-    const transferCenterRequested = useRef(false);
-    if (transferCenterOpenRequest || uploadQueue.length || downloadQueue.length) transferCenterRequested.current = true;
 
     useEffect(() => {
         if (!settingsLoaded || !accountId || driveGuideProgressFor(settings, accountId)) return;
@@ -461,11 +476,12 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     }, []);
 
     const handleFocusSearch = useCallback(() => {
-        const searchInput = document.querySelector('input[data-file-search]') as HTMLInputElement;
-        if (searchInput) {
-            searchInput.focus();
-            searchInput.select();
-        }
+        setSelectedIds([]);
+        requestAnimationFrame(() => {
+            const searchInput = document.querySelector<HTMLInputElement>('input[data-file-search]');
+            searchInput?.focus();
+            searchInput?.select();
+        });
     }, []);
 
     const handleEnter = useCallback(() => {
@@ -595,7 +611,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         onShare: handleKeyboardShare,
         onRename: handleKeyboardRename,
         onShowShortcuts: () => setShowShortcuts(true),
-        enabled: !previewFile && !playingFile && !pdfFile && !archiveViewFile
+        enabled: activePage === 'files' && !commandOpen && !previewFile && !playingFile && !pdfFile && !archiveViewFile
             && !showMoveModal && !showSettings && !showShortcuts && !showHelp && !supporterOfferTrigger && workspaceKeys === null
             && !showRemoteUpload && !shareFile && !bulkShareLinks
             && settings.driveTourSeen && !showFirstFileGuide
@@ -730,7 +746,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     const openGuideSettings = (tab: SettingsTab) => {
         setGuideActionBusy(true);
         setSettingsInitialTab(tab);
-        setShowSettings(true);
+        setActivePage('settings');
     };
 
     const openGuideWorkspace = (tab: WorkspaceHubTab, query = '') => {
@@ -738,10 +754,12 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         setWorkspaceInitialTab(tab);
         setWorkspaceInitialQuery(query);
         setWorkspaceKeys([]);
+        setActivePage('library');
     };
 
     const openGuideTransfers = () => {
         dismissFirstFileGuide();
+        setActivePage('transfers');
         setTransferCenterOpenRequest(value => value + 1);
     };
 
@@ -951,7 +969,37 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
     }, [accountId, activeFolderId, queryClient, t]);
 
 
+    const navigatePage = (page: WorkspacePage) => {
+        setActivePage(page);
+        setCommandOpen(false);
+        setFocusSupporter(false);
+        setGuideActionBusy(false);
+        setWorkspaceKeys(page === 'library' ? [] : null);
+        if (page === 'library') {
+            setWorkspaceInitialTab('library');
+            setWorkspaceInitialQuery('');
+        }
+    };
+    const navigateFolder = (folderId: number | null) => {
+        navigatePage('files');
+        setActiveSmartView(null);
+        setActiveFolderId(folderId);
+    };
+
+    useEffect(() => {
+        const command = (event: KeyboardEvent) => {
+            if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+            if (document.querySelector('[role="dialog"][aria-modal="true"]') && !commandOpen) return;
+            event.preventDefault();
+            setCommandOpen(open => !open);
+        };
+        window.addEventListener('keydown', command, true);
+        return () => window.removeEventListener('keydown', command, true);
+    }, [commandOpen]);
+
     const previewNeighbors = previewNeighborFiles();
+    const transferActiveCount = uploadQueue.filter(item => ['pending', 'uploading', 'encrypting', 'verifying'].includes(item.status)).length
+        + downloadQueue.filter(item => ['pending', 'downloading', 'decrypting', 'verifying', 'cooldown'].includes(item.status)).length;
 
     return (
         <DndContext
@@ -962,8 +1010,19 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
             onDragCancel={() => setInternalDrag(null)}
             onDragEnd={handleInternalDragEnd}
         >
-            <div className="desktop-shell relative flex h-screen w-full overflow-hidden bg-app-canvas">
+            <div className="desktop-shell relative flex h-screen w-full flex-col overflow-hidden bg-app-canvas">
                 <SyncDashboard />
+                <WindowTitlebar
+                    activePage={activePage}
+                    onPageChange={navigatePage}
+                    transferActiveCount={transferActiveCount}
+                    sidebarCollapsed={settings.sidebarCollapsed}
+                    onToggleSidebar={() => updateSetting('sidebarCollapsed', !settings.sidebarCollapsed)}
+                    onOpenCommand={() => setCommandOpen(true)}
+                    onOpenHelp={() => setShowHelp(true)}
+                    titleHint={activePage === 'files' ? currentViewName : undefined}
+                />
+                <div className="desktop-workspace-body">
 
             <ExternalDropBlocker
                 currentFolderName={currentViewName}
@@ -1038,7 +1097,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                 folders={folders}
                 groups={groups}
                 activeFolderId={activeFolderId}
-                setActiveFolderId={setActiveFolderId}
+                setActiveFolderId={navigateFolder}
                 onDelete={handleFolderDelete}
                 onRename={(id, name) => setRenameFolder({ id, name })}
                 onToggleVisibility={async (id, _name, isPublic) => {
@@ -1070,11 +1129,53 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                 onDeleteGroup={handleDeleteGroup}
                 createFolderRequest={createFolderRequest}
                 activeSmartView={activeSmartView}
-                onSmartViewChange={setActiveSmartView}
+                onSmartViewChange={view => { navigatePage('files'); setActiveSmartView(view); }}
+                activePage={activePage}
+                onPageChange={navigatePage}
             />
 
-            <section aria-label={currentViewName} className="flex min-w-0 flex-1 flex-col">
-                <div className="desktop-chrome-row justify-end"><button type="button" onClick={() => { setWorkspaceInitialTab('library'); setWorkspaceInitialQuery(''); setWorkspaceKeys([]); }} className="quiet-control flex h-8 items-center gap-2 px-3 text-ui font-medium text-app-accent hover:bg-app-hover"><Files className="h-4 w-4" />{t('workspace.title')}</button></div>
+            <section aria-label={activePage === 'files' ? currentViewName : t(activePage === 'settings' ? 'settings.title' : activePage === 'transfers' ? 'common.transfers' : 'navigation.library')} className="workspace-content">
+                {activePage === 'settings' && <LazyFeatureBoundary nonModal><LazySettingsModal
+                    ownerId={accountId}
+                    presentation="page"
+                    isOpen={showSettings}
+                    onClose={() => { navigatePage('files'); setFocusSupporter(false); }}
+                    initialTab={settingsInitialTab}
+                    focusSupporter={focusSupporter}
+                /></LazyFeatureBoundary>}
+                {transferPageRequested.current && <div className={activePage === 'transfers' ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}><LazyFeatureBoundary nonModal><LazyTransferCenter
+                    presentation="page"
+                    onClose={() => navigatePage('files')}
+                    openRequest={transferCenterOpenRequest}
+                    uploads={uploadQueue}
+                    downloads={downloadQueue}
+                    folders={folders}
+                    onClearUploads={clearUploads}
+                    onCancelUploads={cancelUploads}
+                    onPauseUploads={pauseUploads}
+                    onResumeUploads={resumeUploads}
+                    onCancelUpload={cancelUploadItem}
+                    onRetryUpload={retryUploadItem}
+                    onRetryFailedUploads={() => void retryFailedUploads()}
+                    retryingFailedUploads={retryingFailedUploads}
+                    onClearDownloads={clearDownloads}
+                    onCancelDownloads={cancelDownloads}
+                    onPauseDownloads={pauseDownloads}
+                    onResumeDownloads={resumeDownloads}
+                    onCancelDownload={cancelDownloadItem}
+                    onRetryDownload={retryDownloadItem}
+                /></LazyFeatureBoundary></div>}
+                {activePage === 'library' && <LazyFeatureBoundary nonModal><LazyWorkspaceHub
+                    presentation="page"
+                    folders={folders}
+                    initialKeys={workspaceKeys ?? []}
+                    initialTab={workspaceInitialTab}
+                    initialQuery={workspaceInitialQuery}
+                    onClose={() => navigatePage('files')}
+                    onOpen={(file, orderedFiles, localPath) => handlePreview(file, orderedFiles, localPath)}
+                    onFolder={navigateFolder}
+                /></LazyFeatureBoundary>}
+                {activePage === 'files' && <>
                 <TopBar
                     currentFolderName={currentViewName}
                     fileCount={displayedFiles.length}
@@ -1086,6 +1187,10 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                     onDownloadFolder={handleDownloadFolder}
                     onClearSelection={clearSelection}
                     onUploadClick={handleManualUpload}
+                    onFolderUpload={settings.zipFolders ? handleFolderUpload : undefined}
+                    onOpenCommand={() => setCommandOpen(true)}
+                    inspectorOpen={inspectorOpen}
+                    onToggleInspector={() => setInspectorOpen(open => !open)}
                     viewMode={viewMode}
                     setViewMode={setViewMode}
                     cardScale={cardScale}
@@ -1097,67 +1202,105 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                     onSearchChange={setSearchTerm}
                     searchFilters={searchFilters}
                     onSearchFiltersChange={setSearchFilters}
-                    onSettingsClick={() => setShowSettings(true)}
+                    onSettingsClick={() => setActivePage('settings')}
                     onRemoteUploadClick={() => setShowRemoteUpload(true)}
                     onNewFolderClick={() => setCreateFolderRequest((value) => value + 1)}
                     onShowShortcuts={() => setShowShortcuts(true)}
                     onShowHelp={() => setShowHelp(true)}
                 />
                 {!search.enabled && filteringFiles && (
-                    <div className="px-3 pb-0 pt-3">
+                    <div className="px-4 pb-0 pt-3 md:px-6">
                         <h2 className="text-ui font-medium text-app-text-secondary">
                             {displayedFiles.length.toLocaleString()} result{displayedFiles.length === 1 ? '' : 's'}{searchTerm.trim() ? <> for <span className="text-app-accent">"{searchTerm}"</span></> : null}
                         </h2>
                     </div>
                 )}
-                {insightSummary?.scope === fileLoadScope && !insightSummary.complete && <p role="status" className="px-3 text-xs text-app-text-secondary">{t('workspace.search_partial', { count: insightSummary.count })}</p>}
+                {insightSummary?.scope === fileLoadScope && !insightSummary.complete && <p role="status" className="px-4 pt-2 text-xs text-app-text-secondary md:px-6">{t('workspace.search_partial', { count: insightSummary.count })}</p>}
                 {search.enabled && (
-                    <div className="flex items-center gap-2 px-3 text-ui text-app-text-secondary">
+                    <div className="flex items-center gap-2 px-4 pt-2 text-ui text-app-text-secondary md:px-6">
                         {search.error ? <span role="alert">{t('workspace.error_operation')}</span> :
                             <span role="status">{search.busy ? t('common.loading') :
                                 !displayedFiles.length && search.complete && !search.more ? t('workspace.no_matches') :
                                 t(search.complete ? 'workspace.search_complete' : 'workspace.search_partial', { count: search.total }) + (search.offline ? ' · ' + t('settings.offline') : '')}</span>}
-                        {(search.more || search.error) && <button type="button" className="quiet-control" disabled={search.busy} onClick={search.request}>
+                        {(search.more || search.error) && <button type="button" className="quiet-control px-2 py-1 text-app-accent" disabled={search.busy} onClick={search.request}>
                             {t(search.error ? 'common.retry' : 'workspace.show_more')}
                         </button>}
                     </div>
                 )}
-                <FileExplorer
-                    key={accountId ?? 'signed-out'}
-                    folders={folders}
-                    files={displayedFiles}
-                    loading={search.enabled ? search.busy && !displayedFiles.length : isLoading && allFiles.length === 0}
-                    error={search.enabled ? null : error}
-                    showEmptyFolder={!filteringFiles && !search.enabled}
-                    viewMode={viewMode}
-                    selectedIds={selectedIds}
-                    activeFolderId={activeFolderId}
-                    onFileClick={handleFileClick}
-                    onDelete={handleDelete}
-                    onDownload={(file) => queueDownload(file.id, file.name, sourceFolder(file, activeFolderId), file.size)}
-                    onPreview={handlePreview}
-                    onManualUpload={handleManualUpload}
-                    onFolderUpload={handleFolderUpload}
-                    showFolderUpload={settings.zipFolders}
-                    onToggleSelection={handleToggleSelection}
-                    onShare={setShareFile}
-                    onRename={handleRename}
-                    onFileMove={handleFileMove}
-                    cardScale={cardScale}
-                    sortField={sortField}
-                    sortDirection={sortDirection}
-                    onSortChange={handleSortChange}
-                    onToggleFavorite={(file) => void updateActivityFlag(file, 'favorite')}
-                    onTogglePinned={(file) => void updateActivityFlag(file, 'pinned')}
-                    syncProgress={search.enabled ? undefined : folderSyncProgress}
-                    selectionDisabled={isCrossFolderView}
-                />
+                <LazyFeatureBoundary nonModal>
+                <LazyFileStageLayout inspector={inspectorOpen ? <LazyFeatureBoundary nonModal>
+                    <LazyFileInspector
+                        file={selectedIds.length === 1 ? displayedFiles.find(file => file.id === selectedIds[0]) ?? null : null}
+                        selectedCount={selectedIds.length}
+                        folders={folders}
+                        activeFolderId={activeFolderId}
+                        onClose={() => setInspectorOpen(false)}
+                        onPreview={file => file.type === 'folder' ? navigateFolder(file.id) : handlePreview(file, displayedFiles)}
+                        onDownload={file => queueDownload(file.id, file.name, sourceFolder(file, activeFolderId), file.size)}
+                        onShare={setShareFile}
+                        onRename={handleRename}
+                        onMove={handleFileMove}
+                        onDelete={handleDelete}
+                        onToggleFavorite={file => void updateActivityFlag(file, 'favorite')}
+                        onTogglePinned={file => void updateActivityFlag(file, 'pinned')}
+                        onBulkDownload={handleBulkDownload}
+                        onBulkMove={handleOpenBulkMove}
+                        onBulkShare={handleBulkShare}
+                        onBulkDelete={handleBulkDelete}
+                        onClearSelection={clearSelection}
+                    />
+                </LazyFeatureBoundary> : undefined}>
+                    <FileExplorer
+                        key={accountId ?? 'signed-out'}
+                        folders={folders}
+                        files={displayedFiles}
+                        loading={search.enabled ? search.busy && !displayedFiles.length : isLoading && allFiles.length === 0}
+                        error={search.enabled ? null : error}
+                        showEmptyFolder={!filteringFiles && !search.enabled}
+                        viewMode={viewMode}
+                        selectedIds={selectedIds}
+                        activeFolderId={activeFolderId}
+                        onFileClick={handleFileClick}
+                        onDelete={handleDelete}
+                        onDownload={(file) => queueDownload(file.id, file.name, sourceFolder(file, activeFolderId), file.size)}
+                        onPreview={handlePreview}
+                        onManualUpload={handleManualUpload}
+                        onToggleSelection={handleToggleSelection}
+                        onSelectAll={handleSelectAll}
+                        onShare={setShareFile}
+                        onRename={handleRename}
+                        onFileMove={handleFileMove}
+                        cardScale={cardScale}
+                        sortField={sortField}
+                        sortDirection={sortDirection}
+                        onSortChange={handleSortChange}
+                        onToggleFavorite={(file) => void updateActivityFlag(file, 'favorite')}
+                        onTogglePinned={(file) => void updateActivityFlag(file, 'pinned')}
+                        syncProgress={search.enabled ? undefined : folderSyncProgress}
+                        selectionDisabled={isCrossFolderView}
+                        onOpenFolder={file => navigateFolder(file.id)}
+                    />
+                </LazyFileStageLayout>
+                </LazyFeatureBoundary>
+                </>}
             </section>
+            </div>
 
-            {workspaceKeys !== null && <LazyFeatureBoundary><LazyWorkspaceHub folders={folders} initialKeys={workspaceKeys} initialTab={workspaceInitialTab} initialQuery={workspaceInitialQuery}
-                onClose={() => { setWorkspaceKeys(null); setGuideActionBusy(false); }}
-                onOpen={(file, orderedFiles, localPath) => handlePreview(file, orderedFiles, localPath)}
-                onFolder={id => { setWorkspaceKeys(null); setGuideActionBusy(false); setActiveSmartView(null); setActiveFolderId(id); }} /></LazyFeatureBoundary>}
+            {commandOpen && <LazyFeatureBoundary nonModal><LazyWorkspaceCommand
+                open={commandOpen}
+                onOpenChange={setCommandOpen}
+                folders={folders}
+                onPage={navigatePage}
+                onFolder={navigateFolder}
+                onUpload={handleManualUpload}
+                onCreateFolder={() => { navigatePage('files'); setCreateFolderRequest(value => value + 1); }}
+                onSearch={query => {
+                    navigatePage('files');
+                    setSearchTerm(query);
+                    requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-file-search]')?.focus());
+                }}
+                onHelp={() => setShowHelp(true)}
+            /></LazyFeatureBoundary>}
 
             {previewFile && (
                 <LazyFeatureBoundary key={`preview:${previewFileKey(previewFile)}`}>
@@ -1195,42 +1338,6 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
             )}
 
 
-            {transferCenterRequested.current && (
-                <LazyFeatureBoundary nonModal>
-                    <LazyTransferCenter
-                        openRequest={transferCenterOpenRequest}
-                        uploads={uploadQueue}
-                        downloads={downloadQueue}
-                        folders={folders}
-                        onClearUploads={clearUploads}
-                        onCancelUploads={cancelUploads}
-                        onPauseUploads={pauseUploads}
-                        onResumeUploads={resumeUploads}
-                        onCancelUpload={cancelUploadItem}
-                        onRetryUpload={retryUploadItem}
-                        onRetryFailedUploads={() => void retryFailedUploads()}
-                        retryingFailedUploads={retryingFailedUploads}
-                        onClearDownloads={clearDownloads}
-                        onCancelDownloads={cancelDownloads}
-                        onPauseDownloads={pauseDownloads}
-                        onResumeDownloads={resumeDownloads}
-                        onCancelDownload={cancelDownloadItem}
-                        onRetryDownload={retryDownloadItem}
-                    />
-                </LazyFeatureBoundary>
-            )}
-
-            {settingsModuleRequested.current && (
-                <LazyFeatureBoundary>
-                    <LazySettingsModal
-                        ownerId={accountId}
-                        isOpen={showSettings}
-                        onClose={() => { setShowSettings(false); setFocusSupporter(false); setGuideActionBusy(false); }}
-                        initialTab={settingsInitialTab}
-                        focusSupporter={focusSupporter}
-                    />
-                </LazyFeatureBoundary>
-            )}
 
             {showShortcuts && <LazyFeatureBoundary><LazyKeyboardShortcutsDialog onClose={() => setShowShortcuts(false)} /></LazyFeatureBoundary>}
 
@@ -1271,7 +1378,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                 <LazyFeatureBoundary><SupporterOfferDialog
                     trigger={supporterOfferTrigger}
                     onClose={() => setSupporterOfferTrigger(null)}
-                    onOpenSupporter={() => { setSupporterOfferTrigger(null); setSettingsInitialTab('license'); setFocusSupporter(true); setShowSettings(true); }}
+                    onOpenSupporter={() => { setSupporterOfferTrigger(null); setSettingsInitialTab('license'); setFocusSupporter(true); setActivePage('settings'); }}
                 /></LazyFeatureBoundary>
             )}
 
@@ -1281,7 +1388,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                     || downloadQueue.some(item => ['pending', 'cooldown', 'downloading', 'decrypting', 'verifying'].includes(item.status))
                     || Boolean(previewFile || playingFile || pdfFile || archiveViewFile || showSettings || showMoveModal || shareFile || showRemoteUpload || showHelp || supporterOfferTrigger || !settings.driveTourSeen)
                 }
-                onSupport={() => { setSettingsInitialTab('license'); setFocusSupporter(true); setShowSettings(true); }}
+                onSupport={() => { setSettingsInitialTab('license'); setFocusSupporter(true); setActivePage('settings'); }}
                 onManualDismiss={() => showSupporterOffer('ad_dismissed')}
             />
 
@@ -1293,7 +1400,7 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                         onClose={() => setShareFile(null)}
                         folders={folders}
                         activeFolderId={activeFolderId}
-                        onOpenSettings={() => { setShareFile(null); setSettingsInitialTab('webdav'); setShowSettings(true); }}
+                        onOpenSettings={() => { setShareFile(null); setSettingsInitialTab('webdav'); setActivePage('settings'); }}
                     />
                 </LazyFeatureBoundary>
             )}

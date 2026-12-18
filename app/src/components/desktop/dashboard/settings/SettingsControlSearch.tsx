@@ -24,7 +24,7 @@ export default function SettingsControlSearch({ query, noCategory, openTab }: {
         keys.filter(key => fold(t(key)).includes(fold(query.trim()))).map(key => ({key, tab:section as SettingsTab})));
     function focus(tab: SettingsTab, key: string) {
         cleanup.current();
-        const dialog = results.current?.closest('[role=dialog]');
+        const dialog = results.current?.closest('.settings-modal, [role=dialog]');
         if (!dialog) return;
         const find = () => {
             const pane = [...dialog.querySelectorAll<HTMLElement>('[data-ui-motion][aria-label]')].find(

@@ -93,7 +93,9 @@
     "download_folder_to": "Baixar pasta em…",
     "upload_folder_picker": "Selecionar pasta para enviar",
     "show_in_folder": "Mostrar na pasta",
-    "webdav_settings": "Configurações WebDAV"
+    "webdav_settings": "Configurações WebDAV",
+    "actions": "Ações",
+    "default": "Padrão"
   },
   "existing_channel_help": {
     "title": "Usar um canal do Telegram existente",
@@ -508,7 +510,9 @@
     "drop_not_available": "Arrastar e soltar não está disponível",
     "drop_browser_help": "Use o aplicativo para desktop para soltar arquivos ou abra a janela de envio.",
     "open_upload_dialog": "Abrir janela de envio",
-    "drop_hint_many": "Solte para colocar {{count}} arquivos na fila"
+    "drop_hint_many": "Solte para colocar {{count}} arquivos na fila",
+    "select": "Selecionar",
+    "deselect": "Desmarcar"
   },
   "archive": {
     "extract": "Extrair",
@@ -1393,7 +1397,8 @@
     "nav_essentials": "Essenciais",
     "nav_security": "Segurança e privacidade",
     "nav_connections": "Conexões",
-    "nav_support": "Suporte"
+    "nav_support": "Suporte",
+    "select": "Selecionar"
   },
   "recovery_copy": {
     "drill_required": "Teste de recuperação obrigatório",
@@ -1722,5 +1727,14 @@
     "remove_secondary": "Excluir permanentemente esta sessão salva, os bancos de dados locais e o cofre? Primeiro faça uma cópia de segurança do pacote de recuperação.",
     "remove_primary": "Remover esta sessão salva? Os bancos de dados e o cofre permanecem neste dispositivo.",
     "sign_out": "Sair desta conta? Os bancos de dados e o cofre permanecem neste dispositivo."
+  },
+  "navigation": {
+    "library": "Biblioteca",
+    "manage_groups": "Gerenciar grupos",
+    "command_palette": "Paleta de comandos",
+    "application": "Navegação do aplicativo",
+    "more_views": "Mais visualizações de arquivos",
+    "group_color": "Cor do grupo {{color}}",
+    "group_save_failed": "Não foi possível salvar o grupo. Tente novamente."
   }
 }

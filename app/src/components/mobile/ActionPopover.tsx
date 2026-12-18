@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Sheet, SheetContent, SheetTitle, SheetHeader, SheetDescription } from '../ui/Sheet';
 import { X } from 'lucide-react';
 import i18n from '../../i18n';
 
@@ -20,66 +20,40 @@ interface ActionPopoverProps {
  * Tapping a file's ⋮ button opens this popover with contextual actions.
  */
 export function ActionPopover({ actions, onClose, title }: ActionPopoverProps) {
-  const backdropRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
-
   return (
-    <div
-      ref={backdropRef}
-      className="fixed inset-0 z-[200] flex items-end justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-200"
-      onClick={(e) => {
-        if (e.target === backdropRef.current) onClose();
-      }}
-    >
-      <div
-        className="w-full max-w-lg bg-[#1c1c1e] border border-white/10 rounded-t-3xl p-5 pb-8 shadow-2xl animate-in slide-in-from-bottom duration-300"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Drag handle */}
-        <div className="flex justify-center mb-4">
-          <div className="w-10 h-1 rounded-full bg-white/20" />
-        </div>
+    <Sheet open onOpenChange={open => { if (!open) onClose(); }}>
+      <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle className="break-words">{title ?? i18n.t('ui_copy.file_actions')}</SheetTitle>
+          <SheetDescription className="sr-only">{i18n.t('ui_copy.file_actions')}</SheetDescription>
+        </SheetHeader>
 
-        {title && (
-          <h3 className="text-sm font-bold text-white mb-4 px-1 truncate">{title}</h3>
-        )}
-
-        <div className="space-y-1.5">
+        <div className="space-y-1 px-4 py-2">
           {actions.map((action, i) => (
             <button
               key={i}
+              type="button"
               onClick={() => {
                 action.onClick();
                 onClose();
               }}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-200 active:scale-[0.98] ${
-                action.destructive
-                  ? 'bg-red-500/15 text-red-400 hover:bg-red-500/25 border border-red-500/20'
-                  : 'bg-white/5 text-white hover:bg-white/10 border border-white/5'
-              }`}
+              className={`quiet-control flex min-h-12 w-full cursor-pointer items-center gap-3 px-2 py-3 text-start text-sm font-medium ${action.destructive ? 'text-app-danger hover:bg-app-danger/10' : 'text-app-text hover:bg-app-hover'}`}
             >
-              {action.icon && <span className="flex-shrink-0">{action.icon}</span>}
+              {action.icon && <span className="shrink-0">{action.icon}</span>}
               {action.label}
             </button>
           ))}
         </div>
 
-        {/* Cancel button */}
         <button
+          type="button"
           onClick={onClose}
-          className="w-full mt-3 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-semibold bg-white/5 text-telegram-subtext hover:bg-white/10 border border-white/5 transition-all duration-200 active:scale-[0.98]"
+          className="quiet-control mx-4 mb-4 mt-2 flex min-h-11 cursor-pointer items-center justify-center gap-2 border border-app-border px-4 text-sm font-medium text-app-text-secondary hover:bg-app-hover hover:text-app-text"
         >
-          <X className="w-4 h-4" />
+          <X className="h-4 w-4" />
           {i18n.t("common.cancel")}
         </button>
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }

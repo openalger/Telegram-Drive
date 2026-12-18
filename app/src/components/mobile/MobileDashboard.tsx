@@ -1,12 +1,16 @@
-import { lazy, useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { Folder, Download, Menu, LogOut, RefreshCw, UploadCloud, MoreVertical, Trash2, Pencil, Globe, Shield, Lock, ChevronDown, Share2, Link, Copy, Check, X, Loader2, Wifi, Activity, Zap, Eye, EyeOff, HelpCircle, ExternalLink, Pause, Play, RotateCcw, CheckCircle2, Database, Heart } from 'lucide-react';
+import { lazy, Suspense, useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useContext } from 'react';
+import { AccountScope } from '../../context/AccountScope';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '../ui/Sheet';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '../ui/DropdownMenu';
+import type { SettingsTab } from '../desktop/dashboard/SettingsModal';
+import { Folder, Download, LogOut, RefreshCw, UploadCloud, MoreVertical, Trash2, Pencil, Globe, Lock, ChevronDown, ChevronRight, Search, Share2, Link, Copy, Check, X, Loader2, Eye, EyeOff, Pause, Play, RotateCcw, CheckCircle2 } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
-import { openUrl } from '@tauri-apps/plugin-opener';
 import { onOpenUrl } from '@tauri-apps/plugin-deep-link';
 import { listen } from '@tauri-apps/api/event';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { BottomNavBar } from './BottomNavBar';
+import { Progress } from '../ui/Feedback';
 import { TouchFileList } from './TouchFileList';
 import { ThemeToggle } from '../shared/ThemeToggle';
 import AdsterraBanner from '../shared/AdsterraBanner';
@@ -14,29 +18,28 @@ import { DriveConceptTour } from '../desktop/dashboard/DriveConceptTour';
 import { ActionPopover, ActionItem } from './ActionPopover';
 import { ShareDialog } from '../desktop/dashboard/ShareDialog';
 import { RenameFolderSheet } from './RenameFolderSheet';
-import { MobileSupporterCard } from './MobileSupporterCard';
 import { SupporterOfferDialog } from '../shared/SupporterOfferDialog';
 import { usePlatform } from '../../hooks/usePlatform';
 import { useTelegramConnection } from '../../hooks/useTelegramConnection';
 import { useFileUpload } from '../../hooks/useFileUpload';
 import { useFileDownload } from '../../hooks/useFileDownload';
 import { useFileOperations } from '../../hooks/useFileOperations';
-import { formatBytes, isMediaFile, isPdfFile, isImageFile, nativeShareOrCopy, copyToClipboard } from '../../utils';
+import { useFileSharing } from '../../hooks/useFileSharing';
+import { useActionScope } from '../../hooks/useActionScope';
+import { applyProxySettings } from '../../services/networkSettings';
+import { fileQueryKey, refreshFolderFiles } from '../../services/fileListRefresh';
+import { renameKind } from '../../services/fileIdentity';
+import { formatBytes, isMediaFile, isPdfFile, isImageFile, copyToClipboard } from '../../utils';
 import { LazyFeatureBoundary } from '../shared/LazyFeatureBoundary';
-import { useTheme } from '../../context/ThemeContext';
-import { TelegramFile, TelegramFolder, ShareInfo, BandwidthStats } from '../../types';
+import { TelegramFile, TelegramFolder, BandwidthStats } from '../../types';
 import { useSettings } from '../../context/SettingsContext';
 import { useSupporter } from '../../context/SupporterContext';
-import { version as appVersion } from '../../../package.json';
-import { LANGUAGES } from '../../i18n/languages';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../context/ConfirmContext';
 import { BandwidthWidget } from '../desktop/dashboard/BandwidthWidget';
 import type { OfflineCacheStatus } from '../../types';
 import { evaluateAndroidTransferPolicy, type AndroidTransferEnvironment } from '../../services/androidTransferPolicy';
-import { effectiveVideoUploadMode } from '../../services/videoUploadMode';
 import {
-  shouldOfferNewSupporterPurchase,
   shouldShowSupporterPrompt,
   SUPPORTER_VALUE_MOMENT_EVENT,
   type SupporterPromptTrigger,
@@ -44,6 +47,12 @@ import {
 import i18n from '../../i18n';
 
 const LazyHelpCenterDialog = lazy(() => import('../desktop/dashboard/HelpCenterDialog').then((module) => ({ default: module.HelpCenterDialog })));
+const LazySettingsPage = lazy(() => import('../desktop/dashboard/SettingsModal').then(module => ({ default: module.SettingsModal })));
+const LazyRenameFileModal = lazy(() => import('../desktop/dashboard/RenameFileModal').then(module => ({ default: module.RenameFileModal })));
+const LazyCreateFolderDialog = lazy(() => import('../desktop/dashboard/CreateFolderDialog').then(module => ({ default: module.CreateFolderDialog })));
+const LazyAccountTrigger = lazy(() => import('../desktop/dashboard/AccountTrigger').then(module => ({ default: module.AccountTrigger })));
+type MobileSettingsCategory = SettingsTab | 'diagnostics' | 'android-transfers' | 'android-media' | 'android-privacy' | 'offline' | 'shared-files';
+const sharedSettingsCategories: SettingsTab[] = ['general', 'themes', 'privacy', 'encryption', 'sharing', 'sync', 'webdav', 'proxy', 'vpn', 'advanced', 'license', 'about'];
 const LazyMobileMediaPlayer = lazy(() => import('./MobileMediaPlayer').then((module) => ({ default: module.MobileMediaPlayer })));
 const LazyPdfViewer = lazy(() => import('../desktop/dashboard/PdfViewer').then((module) => ({ default: module.PdfViewer })));
 const LazyPreviewModal = lazy(() => import('../desktop/dashboard/PreviewModal').then((module) => ({ default: module.PreviewModal })));
@@ -64,27 +73,41 @@ function MobileSettingToggle({ checked, label, description, onChange }: {
   onChange: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-telegram-border/20 py-3 last:border-b-0">
-      <div>
-        <p className="text-xs font-medium text-telegram-text">{label}</p>
-        <p className="mt-0.5 text-[10px] leading-4 text-telegram-subtext">{description}</p>
+    <div className="flex items-center justify-between gap-4 border-b border-app-border py-4 last:border-b-0">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-app-text">{label}</p>
+        <p className="mt-1 text-xs leading-5 text-app-text-secondary">{description}</p>
       </div>
-      <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={onChange} className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-telegram-primary' : 'bg-telegram-border'}`}>
-        <span className={`absolute start-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-5 rtl:-translate-x-5' : ''}`} />
+      <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={onChange} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center">
+        <span className={`relative h-6 w-11 rounded-full ${checked ? 'bg-app-accent' : 'bg-app-border-strong'}`}><span className={`absolute start-0.5 top-0.5 h-5 w-5 rounded-full bg-app-surface ${checked ? 'translate-x-5 rtl:-translate-x-5' : ''}`} /></span>
       </button>
     </div>
   );
 }
 
-export default function MobileDashboard({ onLogout }: { onLogout?: () => void }) {
+function MobileTransferProgress({ item, name }: { item: { status: string; progress?: number }; name: string }) {
+  const { t } = useTranslation();
+  if (!['uploading', 'downloading', 'encrypting', 'decrypting', 'verifying'].includes(item.status)) return null;
+  if (item.status === 'verifying' || typeof item.progress !== 'number' || !Number.isFinite(item.progress)) {
+    return <p role="status" className="mt-2 text-xs text-app-text-secondary">{t('activity.progress_unknown')}</p>;
+  }
+  return <Progress value={Math.min(100, Math.max(0, item.progress))} label={name} className="mt-2 h-1" />;
+}
+
+export default function MobileDashboard({ onLogout }: { onLogout: () => void }) {
   const scrollRootRef = useRef<HTMLElement>(null);
   const { t } = useTranslation();
   const { confirm } = useConfirm();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'files' | 'downloads' | 'settings'>('files');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [settingsCategory, setSettingsCategory] = useState<MobileSettingsCategory | null>(null);
+  const [folderActionMenu, setFolderActionMenu] = useState<TelegramFolder | null>(null);
+  const [renameFolder, setRenameFolder] = useState<{ id: number; name: string } | null>(null);
+  const [showCreateFolder, setShowCreateFolder] = useState(false);
+  const profiles = useContext(AccountScope);
   const { isAndroid, isTelevision } = usePlatform();
-  const { theme } = useTheme();
   const { settings, updateSetting, isLoaded: settingsLoaded } = useSettings();
   const { status: supporterStatus } = useSupporter();
   const [showHelp, setShowHelp] = useState(false);
@@ -150,33 +173,20 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
 
   // Sync proxy settings to backend whenever they change
   useEffect(() => {
-    const applyProxy = async () => {
-      try {
-        await invoke('cmd_apply_proxy_settings', {
-          enabled: settings.proxyEnabled,
-          proxyType: settings.proxyType,
-          host: settings.proxyHost,
-          port: settings.proxyPort,
-          username: settings.proxyUsername,
-          password: settings.proxyPassword,
-        });
-      } catch {
-        // best-effort sync
-      }
-    };
-    applyProxy();
+    if (!settingsLoaded) return;
+    void applyProxySettings(settings).catch(() => undefined);
   }, [
     settings.proxyEnabled, settings.proxyType, settings.proxyHost,
-    settings.proxyPort, settings.proxyUsername, settings.proxyPassword,
+    settings.proxyPort, settings.proxyUsername, settings.proxyPassword, settingsLoaded,
   ]);
-
-  const logoutHandler = useMemo(() => onLogout || (() => {}), [onLogout]);
 
   const {
     store, folders, activeFolderId, setActiveFolderId, isSyncing, isConnected,
     handleLogout, handleSyncFolders, handleCreateFolder, handleFolderDelete,
-    handleFolderRename, handleFolderToggleVisibility, handleExportFolderInvite
-  } = useTelegramConnection(logoutHandler);
+    handleFolderRename, handleFolderToggleVisibility, handleExportFolderInvite, accountId
+  } = useTelegramConnection(onLogout);
+  const ownerId = accountId;
+  const captureAction = useActionScope(ownerId);
 
   const { data: androidTransferEnvironment } = useQuery({
     queryKey: ['android-transfer-environment'],
@@ -225,25 +235,30 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
   ]);
 
   const {
-    uploadQueue, setUploadQueue, handleManualUpload, clearFinished: clearUploads,
+    uploadQueue, handleDropUpload, handleManualUpload, clearFinished: clearUploads,
     cancelAll: cancelUploads, pauseAll: pauseUploads, resumeAll: resumeUploads,
     cancelItem: cancelUpload, retryItem: retryUpload,
-  } = useFileUpload(activeFolderId, store, transferAllowed, transferWaitingReason);
+  } = useFileUpload(activeFolderId, store, transferAllowed, transferWaitingReason, ownerId ?? undefined);
   const {
     downloadQueue, queueDownload, queueBulkDownload, clearFinished: clearDownloads,
     cancelAll: cancelDownloads, pauseAll: pauseDownloads, resumeAll: resumeDownloads,
     cancelItem: cancelDownload, retryItem: retryDownload,
-  } = useFileDownload(store, transferAllowed, transferWaitingReason);
+  } = useFileDownload(store, transferAllowed, transferWaitingReason, ownerId ?? undefined);
 
   const [playingFile, setPlayingFile] = useState<TelegramFile | null>(null);
+  const closePlayer = useCallback(() => setPlayingFile(null), []);
+  const mediaPreferences = useMemo(() => ({
+    privateMetadata: settings.androidPrivateMediaMetadata,
+    privacyScreen: settings.androidPrivacyScreen,
+    orientation: settings.androidMediaOrientation,
+    subtitleScale: settings.androidSubtitleScale,
+    playbackSpeed: settings.androidPlaybackSpeed,
+  }), [settings.androidPrivateMediaMetadata, settings.androidPrivacyScreen, settings.androidMediaOrientation, settings.androidSubtitleScale, settings.androidPlaybackSpeed]);
   const [pdfFile, setPdfFile] = useState<TelegramFile | null>(null);
   const [previewFile, setPreviewFile] = useState<TelegramFile | null>(null);
-  const [shareFile, setShareFile] = useState<TelegramFile | null>(null);
-  const [bulkShareLinks, setBulkShareLinks] = useState<Array<{ file: TelegramFile; link: string }> | null>(null);
-  const [bulkShareLoading, setBulkShareLoading] = useState(false);
-  const [bulkShareCopied, setBulkShareCopied] = useState<Set<string>>(new Set());
+  const { shareFile, shareOwnerId, setShareFile, bulkShareLinks, bulkShareLoading, bulkShareCopied, setBulkShareLinks,
+    createBulkShares, handleCopyBulkLink, handleNativeShareBulkLink } = useFileSharing(ownerId, activeFolderId);
   const [uploadingCacheFiles, setUploadingCacheFiles] = useState<Set<string>>(new Set());
-  const transferIdCounter = useRef(0);
   const transferServiceRunningRef = useRef(false);
   const transferNotificationTimerRef = useRef<number | null>(null);
   const transferNotificationStateRef = useRef({ active: 0, progress: 0, speed: 0, paused: false });
@@ -367,7 +382,7 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
   // Keep it suppressed during media, previews, dialogs, and active transfers so it
   // never covers playback controls or interrupts a bandwidth-sensitive operation.
   const adVisible = !playingFile && !pdfFile && !previewFile && !shareFile && !bulkShareLinks
-    && !showHelp && !supporterOfferTrigger && settings.driveTourSeen
+    && !showHelp && !supporterOfferTrigger && !settingsCategory && !isSidebarOpen && !folderActionMenu && !renameFolder && settings.driveTourSeen
     && !uploadQueue.some(item => ['pending', 'uploading', 'downloading', 'encrypting', 'verifying'].includes(item.status))
     && !downloadQueue.some(item => ['pending', 'cooldown', 'downloading', 'decrypting', 'verifying'].includes(item.status));
 
@@ -467,19 +482,12 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
   });
 
   const handleUploadCachedFile = useCallback(async (entry: CachedFileEntry) => {
-    const tid = `cache-upload-${++transferIdCounter.current}-${Date.now()}`;
+    const isCurrent = captureAction();
+    setSettingsCategory(null);
     setUploadingCacheFiles(prev => new Set(prev).add(entry.cached_path));
     try {
-      const stagedPath = await invoke<string>('cmd_stage_android_upload', { path: entry.cached_path });
-      setUploadQueue(queue => [...queue, {
-        id: tid,
-        path: stagedPath,
-        folderId: activeFolderId,
-        status: 'pending',
-        androidStaged: true,
-        protection: { mode: 'standard' },
-        videoUploadMode: effectiveVideoUploadMode(entry.file_name, { mode: 'standard' }, settings.videoUploadMode),
-      }]);
+      const result = await handleDropUpload([entry.cached_path]);
+      if (!isCurrent() || result.queued === 0) return;
       await invoke('cmd_remove_cached_path', { uri: entry.uri }).catch(() => undefined);
       await refetchCachedFiles();
       toast.success(`Queued: ${entry.file_name}`);
@@ -492,7 +500,7 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
         return next;
       });
     }
-  }, [activeFolderId, refetchCachedFiles, setUploadQueue, settings.videoUploadMode]);
+  }, [captureAction, handleDropUpload, refetchCachedFiles]);
 
   const handleClearCachedFiles = useCallback(async () => {
     try {
@@ -507,33 +515,19 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
   }, [cachedFiles, refetchCachedFiles]);
 
   // Real files loader
-  const { data: allFiles = [], isLoading } = useQuery({
-    queryKey: ['files', activeFolderId],
-    queryFn: async () => {
-      let accumulatedFiles: any[] = [];
-      queryClient.setQueryData(['files', activeFolderId], []);
-
-      const unlisten = await listen<any>('folder-load-chunk', (event) => {
-        const payload = event.payload;
-        if (payload.folderId === activeFolderId) {
-          const newChunk = payload.files.map((f: any) => ({
-            ...f,
-            sizeStr: formatBytes(f.size),
-            type: f.icon_type || (f.name.endsWith('/') ? 'folder' : 'file')
-          }));
-          accumulatedFiles = [...accumulatedFiles, ...newChunk];
-          queryClient.setQueryData(['files', activeFolderId], accumulatedFiles);
-        }
+  const [fileLoadProgress, setFileLoadProgress] = useState({ active: false, count: 0 });
+  const { data: allFiles = [], isLoading, error: fileLoadError, refetch: refreshFiles } = useQuery({
+    queryKey: fileQueryKey(ownerId, activeFolderId),
+    queryFn: ({ signal }) => {
+      if (!ownerId) throw new Error('ACCOUNT_REQUIRED');
+      const key = fileQueryKey(ownerId, activeFolderId);
+      return refreshFolderFiles({
+        ownerId, folderId: activeFolderId, requestId: crypto.randomUUID(), signal,
+        isCurrent: captureAction(), cachedFiles: queryClient.getQueryData<TelegramFile[]>(key),
+        onFiles: files => queryClient.setQueryData(key, files), onProgress: setFileLoadProgress,
       });
-
-      try {
-        await invoke('cmd_get_files', { folderId: activeFolderId });
-        return accumulatedFiles;
-      } finally {
-        unlisten();
-      }
     },
-    enabled: !!store,
+    enabled: !!store && !!ownerId,
   });
 
   const { data: playbackHistory = [] } = useQuery({
@@ -561,25 +555,18 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
   }, [activeFolderId, allFiles, playbackHistory]);
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [fileRenames, setFileRenames] = useState<Map<number, string>>(new Map());
-  const { handleDelete: handleDeleteOp, handleBulkDelete, handleBulkDownload, handleBulkMove } = useFileOperations(activeFolderId, selectedIds, setSelectedIds, allFiles, queueBulkDownload);
+  const [renameTarget, setRenameTarget] = useState<TelegramFile | null>(null);
+  const { handleDelete: handleDeleteOp, handleBulkDelete, handleBulkDownload, handleBulkMove, handleRenameFile: renameOwnedFile } = useFileOperations(activeFolderId, selectedIds, setSelectedIds, allFiles, queueBulkDownload, ownerId);
 
   const activeFolder = activeFolderId === null
-    ? 'Saved Messages'
-    : folders.find(f => f.id === activeFolderId)?.name || 'Unknown Channel';
+    ? t('common.saved_messages')
+    : folders.find(f => f.id === activeFolderId)?.name || t('common.files');
 
-  // Folder action menu state (replaces swipe-to-reveal)
-  const [folderActionMenu, setFolderActionMenu] = useState<TelegramFolder | null>(null);
-  const [renameFolder, setRenameFolder] = useState<{ id: number; name: string } | null>(null);
 
   const openMobileSupporter = useCallback(() => {
     setSupporterOfferTrigger(null);
     setActiveTab('settings');
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        document.getElementById('mobile-supporter-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    });
+    setSettingsCategory('license');
   }, []);
 
   const showSupporterOffer = useCallback((trigger: SupporterPromptTrigger) => {
@@ -587,7 +574,7 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
     if (!shouldShowSupporterPrompt(supporterStatus, settings.supporterPromptLastShownAt)) return;
     if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
     if (playingFile || pdfFile || previewFile || shareFile || bulkShareLinks || showHelp
-      || folderActionMenu || renameFolder || isSidebarOpen) return;
+      || folderActionMenu || renameFolder || isSidebarOpen || settingsCategory) return;
 
     updateSetting('supporterPromptLastShownAt', Date.now());
     setSupporterOfferTrigger(trigger);
@@ -604,6 +591,7 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
     settingsLoaded,
     shareFile,
     showHelp,
+    settingsCategory,
     supporterStatus,
     updateSetting,
   ]);
@@ -684,12 +672,11 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
   }, [handleFolderDelete, handleFolderVisibilityToggle, handleFolderShareInvite]);
 
   const handleSelectAll = useCallback(() => {
-    if (selectedIds.length === allFiles.length) {
-      setSelectedIds([]);
-    } else {
-      setSelectedIds(allFiles.map(f => f.id));
-    }
-  }, [selectedIds.length, allFiles]);
+    const query = searchQuery.trim().toLocaleLowerCase();
+    const visibleFiles = query ? allFiles.filter(file => file.name.toLocaleLowerCase().includes(query)) : allFiles;
+    const allVisibleSelected = visibleFiles.length > 0 && visibleFiles.every(file => selectedIds.includes(file.id));
+    setSelectedIds(allVisibleSelected ? [] : visibleFiles.map(file => file.id));
+  }, [selectedIds, allFiles, searchQuery]);
 
   const handleClearSelection = useCallback(() => setSelectedIds([]), []);
 
@@ -706,7 +693,9 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
   }, [handleDeleteOp]);
 
   const handlePreview = useCallback((file: TelegramFile) => {
-    if (isMediaFile(file.name, file.mime_type)) {
+    if (file.type === 'folder') {
+      setActiveFolderId(file.id);
+    } else if (isMediaFile(file.name, file.mime_type)) {
       setPlayingFile(file);
     } else if (isPdfFile(file.name)) {
       setPdfFile(file);
@@ -718,100 +707,43 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
   }, []);
 
   const handleKeepOffline = useCallback(async (file: TelegramFile) => {
+    const isCurrent = captureAction();
     const toastId = toast.loading(`Saving ${file.name} for offline use…`);
     const folderId = file.folder_id ?? activeFolderId;
     try {
       await invoke('cmd_get_preview', { messageId: file.id, folderId });
+      if (!isCurrent()) { toast.dismiss(toastId); return; }
       await invoke('cmd_set_preview_pinned', { messageId: file.id, folderId, pinned: true });
-      await Promise.all([refetchOfflineCache(), queryClient.invalidateQueries({ queryKey: ['files', activeFolderId] })]);
+      if (!isCurrent()) { toast.dismiss(toastId); return; }
+      await Promise.all([refetchOfflineCache(), queryClient.invalidateQueries({ queryKey: fileQueryKey(ownerId, activeFolderId) })]);
       toast.success(`${file.name} will be kept offline`, { id: toastId });
     } catch (error) {
-      toast.error(`Could not keep this file offline: ${error}`, { id: toastId });
+      if (isCurrent()) toast.error(`Could not keep this file offline: ${error}`, { id: toastId });
+      else toast.dismiss(toastId);
     }
-  }, [activeFolderId, queryClient, refetchOfflineCache]);
+  }, [activeFolderId, captureAction, ownerId, queryClient, refetchOfflineCache]);
 
   const handleRemoveOffline = useCallback(async (file: TelegramFile) => {
+    const isCurrent = captureAction();
     const folderId = file.folder_id ?? activeFolderId;
     try {
       await invoke('cmd_set_preview_pinned', { messageId: file.id, folderId, pinned: false });
+      if (!isCurrent()) return;
       await invoke('cmd_delete_preview_for_message', { messageId: file.id, folderId });
-      await Promise.all([refetchOfflineCache(), queryClient.invalidateQueries({ queryKey: ['files', activeFolderId] })]);
+      if (!isCurrent()) return;
+      await Promise.all([refetchOfflineCache(), queryClient.invalidateQueries({ queryKey: fileQueryKey(ownerId, activeFolderId) })]);
       toast.success(`Removed the offline copy of ${file.name}`);
     } catch (error) {
-      toast.error(`Could not remove the offline copy: ${error}`);
+      if (isCurrent()) toast.error(`Could not remove the offline copy: ${error}`);
     }
-  }, [activeFolderId, queryClient, refetchOfflineCache]);
+  }, [activeFolderId, captureAction, ownerId, queryClient, refetchOfflineCache]);
 
-  const handleRenameFile = useCallback((file: TelegramFile) => {
-    const currentName = fileRenames.get(file.id) || file.name;
-    const newName = prompt(`Rename "${currentName}":`, currentName);
-    if (!newName || !newName.trim() || newName.trim() === currentName) return;
-    setFileRenames(prev => {
-      const next = new Map(prev);
-      next.set(file.id, newName.trim());
-      return next;
-    });
-    toast.success(i18n.t('operations.renamed',{name:newName.trim()}));
-  }, [fileRenames]);
+  const handleRenameFile = useCallback((file: TelegramFile) => setRenameTarget(file), []);
 
-  // Bulk share: generate links for all selected non-folder files
   const handleBulkShare = useCallback(async () => {
-    const shareFiles = allFiles.filter(f => selectedIds.includes(f.id) && f.type !== 'folder');
-    if (shareFiles.length === 0) {
-      toast.info(i18n.t('operations.no_shareable_files'));
-      return;
-    }
-    // Open modal immediately with spinner
-    setBulkShareLinks([]);
-    setBulkShareLoading(true);
-    setBulkShareCopied(new Set());
-    try {
-      const results = await Promise.all(
-        shareFiles.map(async (file) => {
-          try {
-            const info = await invoke<ShareInfo>('cmd_create_share', {
-              folderId: null,
-              messageId: file.id,
-              fileName: file.name,
-              fileSize: file.size,
-              password: null,
-              expiryHours: 24, // default 1 day
-            });
-            return { file, link: info.link };
-          } catch (e) {
-            toast.error(i18n.t('operations.share_failed',{name:file.name,error:String(e)}));
-            return null;
-          }
-        })
-      );
-      const valid = results.filter((r): r is { file: TelegramFile; link: string } => r !== null);
-      if (valid.length > 0) {
-        setBulkShareLinks(valid);
-        setSelectedIds([]); // Clear selection after successful bulk share
-      } else {
-        setBulkShareLinks(null);
-        toast.error(i18n.t('operations.share_links_failed'));
-      }
-    } finally {
-      setBulkShareLoading(false);
-    }
-  }, [allFiles, selectedIds]);
-
-  const handleCopyBulkLink = useCallback((link: string) => {
-    navigator.clipboard.writeText(link);
-    setBulkShareCopied(prev => new Set(prev).add(link));
-    setTimeout(() => setBulkShareCopied(prev => {
-      const next = new Set(prev);
-      next.delete(link);
-      return next;
-    }), 2000);
-  }, []);
-
-  const handleNativeShareBulkLink = useCallback((file: TelegramFile, link: string) => {
-    nativeShareOrCopy(file.name, file.sizeStr, link, () => {
-      handleCopyBulkLink(link);
-    });
-  }, [handleCopyBulkLink]);
+    const files = allFiles.filter(file => selectedIds.includes(file.id) && file.type !== 'folder');
+    await createBulkShares(files, () => setSelectedIds([]));
+  }, [allFiles, createBulkShares, selectedIds]);
 
   // ── Copy Telegram native t.me link ────────────────────────────────────
   const handleCopyTelegramLink = useCallback((file: TelegramFile) => {
@@ -829,12 +761,32 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
     });
   }, [folders, activeFolderId]);
 
-  const displayFiles = useMemo(() => {
-    if (fileRenames.size === 0) return allFiles;
-    return allFiles.map(f =>
-      fileRenames.has(f.id) ? { ...f, name: fileRenames.get(f.id)! } : f
-    );
-  }, [allFiles, fileRenames]);
+  const matchingFiles = useMemo(() => {
+    const query = searchQuery.trim().toLocaleLowerCase();
+    return query ? allFiles.filter(file => file.name.toLocaleLowerCase().includes(query)) : allFiles;
+  }, [allFiles, searchQuery]);
+  const previousOwner = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (previousOwner.current !== null && previousOwner.current !== ownerId) {
+      setSelectedIds([]); setSearchQuery(''); setSettingsCategory(null); setActiveTab('files');
+      setPlayingFile(null); setPreviewFile(null); setPdfFile(null); setRenameTarget(null);
+      setFolderActionMenu(null); setRenameFolder(null); setIsSidebarOpen(false); setShowCreateFolder(false);
+      setFileLoadProgress({ active: false, count: 0 });
+    }
+    previousOwner.current = ownerId;
+  }, [ownerId]);
+  useEffect(() => {
+    setSelectedIds([]);
+    setSearchQuery('');
+  }, [activeFolderId]);
+  const categoryLabel = (category: MobileSettingsCategory) => category === 'license' ? t('supporter_license.nav_title')
+    : category === 'diagnostics' ? t('common.diagnostics')
+    : category === 'android-transfers' ? `Android · ${t('common.transfers')}`
+    : category === 'android-media' ? `Android · ${t('playback.title')}`
+    : category === 'android-privacy' ? `Android · ${t('settings.tab_privacy')}`
+    : category === 'offline' ? t('common.offline_files')
+    : category === 'shared-files' ? t('settings.shared_files', { count: cachedFiles.length })
+    : t(`settings.tab_${category}`);
 
   useEffect(() => {
     if (!isAndroid) return;
@@ -850,74 +802,65 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
       if (folderActionMenu) { setFolderActionMenu(null); return true; }
       if (renameFolder) { setRenameFolder(null); return true; }
       if (isSidebarOpen) { setIsSidebarOpen(false); return true; }
+      if (settingsCategory) { setSettingsCategory(null); return true; }
       if (selectedIds.length > 0) { setSelectedIds([]); return true; }
       if (activeTab !== 'files') { setActiveTab('files'); return true; }
       if (activeFolderId !== null) { setActiveFolderId(null); return true; }
       return false;
     };
     return () => { delete androidWindow.__telegramDriveHandleAndroidBack; };
-  }, [activeFolderId, activeTab, bulkShareLinks, folderActionMenu, isAndroid, isSidebarOpen, pdfFile, playingFile, previewFile, renameFolder, selectedIds.length, setActiveFolderId, shareFile, showHelp, supporterOfferTrigger]);
+  }, [activeFolderId, activeTab, bulkShareLinks, folderActionMenu, isAndroid, isSidebarOpen, pdfFile, playingFile, previewFile, renameFolder, selectedIds.length, setActiveFolderId, shareFile, showHelp, supporterOfferTrigger, settingsCategory]);
 
   return (
-    <div className={`absolute inset-0 flex flex-col bg-telegram-bg text-telegram-text overflow-hidden select-none font-sans ${isTelevision ? 'tv-shell' : ''}`}>
-      {/* Premium Gradient Top Header */}
-      <header className="flex items-center justify-between px-5 pb-4 pt-[calc(1rem+env(safe-area-inset-top,24px))] bg-gradient-to-r from-telegram-hover/40 to-telegram-bg border-b border-telegram-border/60 shadow-lg backdrop-blur-md sticky top-0 z-40 md:ml-[280px]">
-        <div className="flex items-center gap-3">
-          <img src="/logo.svg" className="w-8 h-8 drop-shadow-lg" alt={i18n.t('common.app_title')} />
-          <div>
-            <h1 className={`text-base font-bold tracking-tight ${theme === 'light' ? 'text-[#1c1c1e]' : 'bg-gradient-to-r from-white to-telegram-subtext bg-clip-text text-transparent'}`}>{i18n.t("common.app_title")}</h1>
+    <div className={`auth-gradient absolute inset-0 flex flex-col overflow-hidden font-sans text-app-text ${isTelevision ? 'tv-shell' : ''}`}>
+      <header className="z-30 shrink-0 border-b border-app-border-subtle bg-app-surface/85 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl">
+        <div className="flex h-14 items-center justify-between gap-3 px-4">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-app-accent-soft ring-1 ring-inset ring-app-border-subtle">
+              <img src="/logo.svg" className="h-5 w-5 shrink-0" alt="" aria-hidden="true" />
+            </span>
+            {profiles?.profiles.length ? <div className="min-w-0 [&>button]:min-h-11"><Suspense fallback={<span className="truncate text-sm font-semibold">{t('common.app_title')}</span>}><LazyAccountTrigger ownerId={ownerId ?? undefined} onLogout={handleLogout} /></Suspense></div> : <h1 className="truncate text-base font-semibold tracking-tight">{t('common.app_title')}</h1>}
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <ThemeToggle />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><button type="button" className="quiet-control flex min-h-11 min-w-11 items-center justify-center rounded-full text-app-text-secondary" aria-label={t('ui_copy.help_faq')}><MoreVertical className="h-5 w-5" /></button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setShowHelp(true)}>{t('ui_copy.help_faq')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => { setActiveTab('settings'); setSettingsCategory('privacy'); }}>{t('settings.tab_privacy')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => { void handleLogout(); }}>{t('common.logout')}</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <button
-            onClick={() => setIsSidebarOpen(true)}
-            className="min-h-12 min-w-12 p-2 rounded-xl bg-telegram-hover/30 hover:bg-telegram-hover/60 border border-telegram-border/40 text-telegram-subtext transition-all duration-300 md:hidden"
-            aria-label={i18n.t('ui_copy.open_folders')}
-          >
-            <Menu className="mx-auto w-5 h-5" aria-hidden="true" />
-          </button>
-        </div>
       </header>
-
-      {/* Main Viewport Container */}
-      <main ref={scrollRootRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-4 pb-40 scroll-smooth md:ml-[280px] md:px-8 lg:px-12">
+      <main ref={scrollRootRef} className="min-h-0 flex-1 overflow-y-auto px-4 pt-3.5 pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))] sm:px-6">
+        {activeTab === 'files' && fileLoadProgress.active && <p role="status" className="mb-3 text-xs text-app-text-secondary">{t('common.syncing')} · {t('workspace.result_count', { count: fileLoadProgress.count })}</p>}
         {activeTab === 'files' && (
-          <div className="space-y-4">
-            {/* Folder Header Breadcrumb */}
-            <div className="flex items-center justify-between bg-telegram-hover/20 p-3 rounded-2xl border border-telegram-border/30">
-              <div className="flex items-center gap-2.5">
-                <Folder className="w-5 h-5 text-telegram-primary" />
-                <span className="text-sm font-semibold truncate max-w-[150px]">{activeFolder}</span>
+          fileLoadError ? <div role="alert" className="mac-pref-card flex flex-col items-start gap-3 p-5 text-sm text-app-text-secondary"><p>{t('common.operation_failed')}</p><button type="button" onClick={() => void refreshFiles()} className="quiet-control min-h-11 rounded-full border border-app-border px-4">{t('common.retry')}</button></div> : <div className="space-y-3.5">
+            <div className="space-y-2.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <button type="button" onClick={() => setIsSidebarOpen(true)} className="mac-chrome-btn flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full px-3.5 text-start text-[15px] font-semibold text-app-text" aria-label={t('ui_copy.open_folders')}>
+                  <Folder className="h-4 w-4 shrink-0 text-app-accent" /><span className="truncate"><bdi>{activeFolder}</bdi></span><ChevronDown className="ms-auto h-4 w-4 shrink-0 text-app-text-tertiary" />
+                </button>
+                <button type="button" onClick={handleSyncFolders} disabled={isSyncing} className="mac-chrome-btn flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-app-text-secondary" aria-label={t('common.sync')}><RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} /></button>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={handleManualUpload}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-telegram-primary text-black hover:bg-telegram-primary/95 border border-telegram-primary/10 active:scale-95 transition-all duration-200"
-                >
-                  <UploadCloud className="w-3.5 h-3.5" />
-                  {i18n.t("common.upload")}
-                </button>
-                <button
-                  onClick={handleSyncFolders}
-                  disabled={isSyncing}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-telegram-primary/15 text-telegram-primary border border-telegram-primary/10 active:scale-95 transition-all duration-200 disabled:opacity-50"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                  {i18n.t("common.sync")}
-                </button>
+                <label htmlFor="mobile-file-search" className="sr-only">{t('common.search_placeholder')}</label>
+                <div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute start-3.5 top-3.5 h-4 w-4 text-app-text-tertiary" aria-hidden="true" /><input id="mobile-file-search" type="search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder={t('common.search_placeholder')} className="min-h-11 w-full rounded-full border border-app-border bg-app-surface pe-3.5 ps-10 text-base outline-none focus-visible:ring-2 focus-visible:ring-app-accent" /></div>
+                <button type="button" onClick={handleManualUpload} className="mac-primary-btn quiet-control flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold text-app-accent-contrast hover:brightness-105"><UploadCloud className="h-4 w-4" />{t('common.upload')}</button>
               </div>
             </div>
 
             {continueWatching.length > 0 && (
-              <section className="rounded-2xl border border-telegram-border/30 bg-telegram-hover/20 p-3" aria-labelledby="continue-watching-title">
-                <h2 id="continue-watching-title" className="mb-2 text-[10px] font-bold uppercase tracking-wide text-telegram-primary">{i18n.t('playback.title')}</h2>
+              <section className="border-b border-app-border py-3" aria-labelledby="continue-watching-title">
+                <h2 id="continue-watching-title" className="mb-2 text-sm font-medium text-app-text">{t('playback.title')}</h2>
                 <div className="flex gap-2 overflow-x-auto pb-1">
                   {continueWatching.map(({ entry, file, progress }) => (
-                    <button key={entry.mediaId} type="button" onClick={() => setPlayingFile(file)} className="w-44 shrink-0 rounded-xl border border-telegram-border/30 bg-telegram-bg/50 p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-telegram-primary">
-                      <span className="block truncate text-xs font-semibold text-telegram-text">{settings.androidPrivateMediaMetadata ? file.name : entry.title}</span>
-                      <span className="mt-1 block text-[10px] text-telegram-subtext">Resume at {Math.floor(entry.positionMs / 60_000)}:{String(Math.floor(entry.positionMs / 1000) % 60).padStart(2, '0')}</span>
-                      <span className="mt-2 block h-1 overflow-hidden rounded-full bg-telegram-border/40"><span className="block h-full rounded-full bg-telegram-primary" style={{ width: `${progress}%` }} /></span>
+                    <button key={entry.mediaId} type="button" onClick={() => setPlayingFile(file)} className="quiet-control min-h-11 w-44 shrink-0 border-s-2 border-app-border px-3 py-2 text-start focus-visible:outline-2 focus-visible:outline-app-accent">
+                      <span className="block truncate text-sm font-medium text-app-text">{settings.androidPrivateMediaMetadata ? file.name : entry.title}</span>
+                      <span className="mt-1 block text-xs text-app-text-secondary">Resume at {Math.floor(entry.positionMs / 60_000)}:{String(Math.floor(entry.positionMs / 1000) % 60).padStart(2, '0')}</span>
+                      <span className="mt-2 block h-1 overflow-hidden bg-app-border"><span className="block h-full bg-app-accent" style={{ width: `${progress}%` }} /></span>
                     </button>
                   ))}
                 </div>
@@ -926,7 +869,7 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
 
             {/* Dynamic Real File List */}
             <TouchFileList
-              files={displayFiles}
+              files={matchingFiles}
               isLoading={isLoading && allFiles.length === 0}
               onDownload={handleDownload}
               onDelete={handleDeleteFile}
@@ -954,11 +897,11 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
 
         {activeTab === 'downloads' && (
           <div className="space-y-4" aria-label={i18n.t('common.transfers')}>
-            <div className="rounded-2xl border border-telegram-border/30 bg-telegram-hover/20 p-4">
+            <div className="border-b border-app-border pb-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-bold text-telegram-text">{i18n.t("common.transfers")}</h2>
-                  <p className="mt-0.5 text-[10px] text-telegram-subtext">
+                  <h2 className="text-2xl font-semibold text-app-text">{i18n.t("common.transfers")}</h2>
+                  <p className="mt-2 text-xs text-app-text-secondary">
                     {activeUploadCount + activeDownloadCount > 0
                       ? `${activeUploadCount + activeDownloadCount} active${aggregateTransferSpeed > 0 ? ` · ${formatBytes(aggregateTransferSpeed)}/s` : ''}`
                       : networkWaitingCount > 0
@@ -969,7 +912,7 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
                   </p>
                 </div>
                 {uploadQueue.length + downloadQueue.length > 0 && activeUploadCount + activeDownloadCount === 0 && pausedUploadCount + pausedDownloadCount === 0 && (
-                  <CheckCircle2 className="h-6 w-6 text-emerald-400" aria-hidden="true" />
+                  <CheckCircle2 className="h-6 w-6 text-app-text-secondary" aria-hidden="true" />
                 )}
               </div>
             </div>
@@ -989,30 +932,33 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
                 clear: clearDownloads, cancel: cancelDownload, retry: retryDownload,
               },
             ] as const).map(section => (
-              <section key={section.title} className="overflow-hidden rounded-2xl border border-telegram-border/30 bg-telegram-hover/20">
-                <header className="flex items-center justify-between gap-3 border-b border-telegram-border/20 px-4 py-3">
-                  <h3 className="flex items-center gap-2 text-xs font-semibold text-telegram-text"><section.icon className="h-4 w-4 text-telegram-primary" aria-hidden="true" />{section.title}</h3>
-                  <div className="flex items-center gap-2 text-[10px] font-semibold">
-                    {section.active > 0 && <button type="button" onClick={section.pause} className="flex items-center gap-1 text-telegram-subtext"><Pause className="h-3 w-3" aria-hidden="true" />{i18n.t("activity.pause")}</button>}
-                    {section.paused > 0 && <button type="button" onClick={section.resume} className="flex items-center gap-1 text-telegram-primary"><Play className="h-3 w-3" aria-hidden="true" />{i18n.t("activity.resume")}</button>}
-                    {section.active > 0 && <button type="button" onClick={section.cancelAll} className="text-red-400">{i18n.t("common.cancel")}</button>}
-                    <button type="button" onClick={section.clear} className="text-telegram-primary">{i18n.t("settings.clear")}</button>
-                  </div>
+              <section key={section.title}>
+                <header className="flex items-center justify-between gap-3 border-b border-app-border py-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-app-text"><section.icon className="h-4 w-4 text-app-text-secondary" aria-hidden="true" />{section.title}</h3>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild><button type="button" className="quiet-control flex min-h-11 min-w-11 items-center justify-center text-app-text-secondary" aria-label={t('common.action_name', { action: t('ui_copy.file_actions'), name: section.title })}><MoreVertical className="h-4 w-4" /></button></DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {section.active > 0 && <DropdownMenuItem onSelect={section.pause}><Pause className="h-4 w-4" />{t('activity.pause')}</DropdownMenuItem>}
+                      {section.paused > 0 && <DropdownMenuItem onSelect={section.resume}><Play className="h-4 w-4" />{t('activity.resume')}</DropdownMenuItem>}
+                      {section.active > 0 && <DropdownMenuItem onSelect={section.cancelAll} className="text-app-danger">{t('common.cancel')}</DropdownMenuItem>}
+                      <DropdownMenuItem onSelect={section.clear}>{t('settings.clear')}</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </header>
                 {section.items.length === 0 ? (
-                  <p className="px-4 py-6 text-center text-[11px] text-telegram-subtext">No {section.title.toLowerCase()} yet.</p>
+                  <p className="py-8 text-center text-sm text-app-text-secondary">No {section.title.toLowerCase()} yet.</p>
                 ) : section.items.map(item => {
                   const name = 'filename' in item ? item.filename : (item.url || item.path).split(/[\\/]/).pop() || item.path;
                   const canCancel = ['pending', 'paused', 'waiting_for_network', 'waiting_for_unlock', 'error', 'cooldown', 'uploading', 'downloading', 'encrypting', 'decrypting', 'verifying'].includes(item.status);
                   const canRetry = ['error', 'cancelled', 'waiting_for_unlock'].includes(item.status);
                   return (
-                    <div key={item.id} className="border-t border-telegram-border/20 px-4 py-3 first:border-t-0">
+                    <div key={item.id} className="border-b border-app-border py-3">
                       <div className="flex items-center gap-3">
-                        <div className="min-w-0 flex-1"><p className="truncate text-xs font-medium text-telegram-text">{name}</p><p className="mt-0.5 text-[10px] capitalize text-telegram-subtext">{item.status.replace(/_/g, ' ')}{item.speedBytesPerSec ? ` · ${formatBytes(item.speedBytesPerSec)}/s` : ''}</p></div>
-                        {canCancel && <button type="button" onClick={() => section.cancel(item.id)} className="rounded-lg p-2 text-telegram-subtext" aria-label={i18n.t('common.action_name', { action: i18n.t('common.cancel'), name })}><X className="h-4 w-4" aria-hidden="true" /></button>}
-                        {canRetry && <button type="button" onClick={() => void section.retry(item.id)} className="rounded-lg p-2 text-telegram-primary" aria-label={i18n.t('common.action_name', { action: i18n.t('common.retry'), name })}><RotateCcw className="h-4 w-4" aria-hidden="true" /></button>}
+                        <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-app-text">{name}</p><p className="mt-1 text-xs capitalize text-app-text-secondary">{t(`activity.status_${item.status === 'success' ? 'completed' : item.status === 'error' ? 'failed' : item.status}`)}{item.speedBytesPerSec ? ` · ${formatBytes(item.speedBytesPerSec)}/s` : ''}</p></div>
+                        {canCancel && <button type="button" onClick={() => section.cancel(item.id)} className="quiet-control flex min-h-11 min-w-11 items-center justify-center text-app-text-secondary" aria-label={i18n.t('common.action_name', { action: i18n.t('common.cancel'), name })}><X className="h-4 w-4" aria-hidden="true" /></button>}
+                        {canRetry && <button type="button" onClick={() => void section.retry(item.id)} className="quiet-control flex min-h-11 min-w-11 items-center justify-center text-app-text-secondary" aria-label={i18n.t('common.action_name', { action: i18n.t('common.retry'), name })}><RotateCcw className="h-4 w-4" aria-hidden="true" /></button>}
                       </div>
-                      {['uploading', 'downloading', 'encrypting', 'decrypting', 'verifying'].includes(item.status) && <div className="mt-2 h-1 overflow-hidden rounded-full bg-telegram-border/30"><div className="h-full rounded-full bg-telegram-primary transition-[width] motion-reduce:transition-none" style={{ width: `${item.progress || 2}%` }} /></div>}
+                      <MobileTransferProgress item={item} name={name} />
                     </div>
                   );
                 })}
@@ -1022,525 +968,84 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
         )}
 
         {activeTab === 'settings' && (
-          <div className="space-y-4">
-            {shouldOfferNewSupporterPurchase(supporterStatus) && !supporterStatus.checkout_pending && (
-              <button
-                type="button"
-                onClick={openMobileSupporter}
-                className="flex w-full items-center gap-3 rounded-2xl border border-telegram-primary/30 bg-gradient-to-r from-telegram-primary/15 to-telegram-hover/20 p-4 text-left shadow-sm transition-transform active:scale-[0.99]"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-telegram-primary/20 text-telegram-primary">
-                  <Heart className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold text-telegram-text">{t('supporter_license.title')}</span>
-                  <span className="mt-0.5 block text-[10px] leading-4 text-telegram-subtext">{t('supporter_license.mobile_description')}</span>
-                </span>
-                <span className="text-lg text-telegram-primary" aria-hidden="true">›</span>
-              </button>
-            )}
-            <div className="p-4 rounded-2xl bg-telegram-hover/20 border border-telegram-border/30 space-y-4">
-              <h3 className="text-sm font-bold text-telegram-primary tracking-wide uppercase text-[10px]">{t('common.preferences')}</h3>
-              <div className="flex items-center justify-between py-2 border-b border-telegram-border/20">
-                <div>
-                  <p className="text-xs font-medium">{t('settings.zip_before_upload')}</p>
-                  <p className="text-[10px] text-telegram-subtext">{t('settings.zip_folders_desc')}</p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={settings.zipFolders}
-                  aria-label={t('settings.zip_before_upload')}
-                  onClick={() => updateSetting('zipFolders', !settings.zipFolders)}
-                  className={`relative w-11 h-6 rounded-full transition-colors duration-200 flex-shrink-0 ${settings.zipFolders ? 'bg-telegram-primary' : 'bg-telegram-border'}`}
-                >
-                  <span className={`absolute top-0.5 start-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200 ${settings.zipFolders ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'}`} />
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 border-b border-telegram-border/20 py-2">
-                <div>
-                  <p className="text-xs font-medium">{t('settings.video_upload_default')}</p>
-                  <p className="text-[10px] leading-4 text-telegram-subtext">{t('settings.video_upload_desc')}</p>
-                </div>
-                <select
-                  value={settings.videoUploadMode}
-                  onChange={event => updateSetting('videoUploadMode', event.target.value as 'file' | 'media')}
-                  aria-label={t('settings.video_upload_default')}
-                  className="min-h-11 shrink-0 rounded-lg border border-telegram-border bg-telegram-bg px-2 text-xs text-telegram-text"
-                >
-                  <option value="file">{t('settings.video_upload_file')}</option>
-                  <option value="media">{t('settings.video_upload_media')}</option>
-                </select>
-              </div>
-
-              <div className="flex items-center justify-between py-2">
-                <div>
-                  <p className="text-xs font-medium">{t('common.language')}</p>
-                  <p className="text-[10px] text-telegram-subtext">{t('settings.select_app_language')}</p>
-                </div>
-                <div className="relative">
-                  <select
-                    value={settings.language}
-                    onChange={e => updateSetting('language', e.target.value as any)}
-                    className="appearance-none bg-telegram-bg border border-telegram-border rounded-lg pl-2.5 pr-7 py-1.5 text-xs text-telegram-text focus:outline-none focus:border-telegram-primary/50 transition cursor-pointer"
-                  >
-                    {LANGUAGES.map(lang => (
-                      <option key={lang.code} value={lang.code}>
-                        {lang.nativeLabel}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-telegram-subtext absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
+          <section className="mx-auto w-full max-w-3xl" aria-labelledby="mobile-settings-title">
+            <h2 id="mobile-settings-title" className="mb-4 text-2xl font-semibold">{t('common.settings')}</h2>
+            <div className="divide-y divide-app-border">
+              {([...sharedSettingsCategories, 'diagnostics', 'offline', ...(isAndroid ? ['android-transfers', 'android-media', 'android-privacy', 'shared-files'] : [])] as MobileSettingsCategory[]).map(category => (
+                <button key={category} type="button" onClick={() => setSettingsCategory(category)} className="flex min-h-14 w-full items-center justify-between gap-3 py-3 text-start text-sm font-medium hover:bg-app-hover"><span>{categoryLabel(category)}</span><ChevronRight className="h-4 w-4 shrink-0 text-app-text-tertiary rtl:rotate-180" /></button>
+              ))}
+              <button type="button" onClick={() => setShowHelp(true)} className="flex min-h-14 w-full items-center justify-between gap-3 py-3 text-start text-sm font-medium">{t('ui_copy.help_faq')}<ChevronRight className="h-4 w-4 text-app-text-tertiary rtl:rotate-180" /></button>
             </div>
-
-            {/* Connection Diagnostics */}
-            <div className="p-4 rounded-2xl bg-telegram-hover/20 border border-telegram-border/30 space-y-4">
-              <h3 className="text-sm font-bold text-telegram-primary tracking-wide uppercase text-[10px] flex items-center gap-1.5">
-                <Wifi className="w-3 h-3" />
-                {t('common.diagnostics')}
-              </h3>
-
-              {/* Connection status indicator */}
-              <div className="flex items-center justify-between py-2 border-b border-telegram-border/20">
-                <div className="flex items-center gap-2">
-                  <Activity className="w-3.5 h-3.5 text-telegram-subtext" />
-                  <p className="text-xs font-medium">{t('common.status')}</p>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
-                  <span className={`text-xs font-semibold ${isConnected ? 'text-green-400' : 'text-red-400'}`}>
-                    {isConnected ? t('common.connected_telegram') : t('settings.offline')}
-                  </span>
-                </div>
-              </div>
-
-              {/* Ping test */}
-              <div className="flex items-center justify-between py-2 border-b border-telegram-border/20">
-                <div>
-                  <p className="text-xs font-medium">{t('common.ping')}</p>
-                  <p className="text-[10px] text-telegram-subtext">
-                    {latencyMs !== null
-                      ? latencyMs >= 0
-                        ? `${latencyMs}ms`
-                        : t('settings.offline')
-                      : t('settings.not_tested')}
-                  </p>
-                </div>
-                <button
-                  onClick={handleCheckLatency}
-                  disabled={checkingLatency}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-telegram-primary/15 text-telegram-primary hover:bg-telegram-primary/25 border border-telegram-primary/20 active:scale-95 transition-all duration-200 disabled:opacity-50"
-                >
-                  {checkingLatency ? (
-                    <>
-                      <div className="w-3 h-3 border-2 border-telegram-primary/30 border-t-telegram-primary rounded-full animate-spin" />
-                      {t('settings.testing')}
-                    </>
-                  ) : (
-                    <>
-                      <Zap className="w-3 h-3" />
-                      {t('settings.check_ping')}
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {/* Latency quality bar */}
-              {latencyMs !== null && latencyMs >= 0 && (
-                <div className="flex items-center gap-2 py-1">
-                  <div className="flex-1 h-1.5 rounded-full bg-telegram-border/30 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${latencyMs < 100 ? 'bg-green-500' : latencyMs < 250 ? 'bg-yellow-500' : 'bg-red-500'}`}
-                      style={{ width: `${Math.min(100, Math.max(5, (500 - latencyMs) / 5))}%` }}
-                    />
-                  </div>
-                  <span className={`text-[10px] font-semibold ${latencyMs < 100 ? 'text-green-400' : latencyMs < 250 ? 'text-yellow-400' : 'text-red-400'}`}>
-                    {latencyMs < 100 ? t('settings.excellent') : latencyMs < 250 ? t('settings.good') : t('settings.slow')}
-                  </span>
-                </div>
-              )}
-
-              {/* Bandwidth stats */}
-              {bandwidth && (
-                <div className="py-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <div><p className="text-xs font-medium">250 GB weekly limit</p><p className="text-[10px] text-telegram-subtext">Uploads and downloads reset Monday</p></div>
-                    <p className="text-[11px] font-mono font-semibold text-telegram-text">
-                      <span className="text-emerald-400">↑ {formatBytes(bandwidth.up_bytes)}</span>
-                      {' · '}
-                      <span className="text-blue-400">↓ {formatBytes(bandwidth.down_bytes)}</span>
-                    </p>
-                  </div>
-                  <BandwidthWidget bandwidth={bandwidth} />
-                </div>
-              )}
-
-              <div className="flex items-center justify-between gap-3 border-t border-telegram-border/20 pt-3">
-                <div>
-                  <p className="text-xs font-medium">Sanitized support snapshot</p>
-                  <p className="text-[10px] text-telegram-subtext">Includes app/device state and recent process-exit codes—never filenames, paths, messages, account IDs, or tokens.</p>
-                </div>
-                <button type="button" onClick={() => void handleCopyDiagnostics()} disabled={copyingDiagnostics} className="min-h-11 shrink-0 rounded-xl border border-telegram-primary/20 bg-telegram-primary/15 px-3 text-xs font-semibold text-telegram-primary disabled:opacity-50">
-                  {copyingDiagnostics ? t('common.loading') : t('settings.copy_diagnostics')}
-                </button>
-              </div>
-            </div>
-
-            {isAndroid && (
-              <section className="rounded-2xl border border-telegram-border/30 bg-telegram-hover/20 p-4" aria-labelledby="android-transfer-policy-title">
-                <div className="mb-2 flex items-start justify-between gap-3">
-                  <div>
-                    <h3 id="android-transfer-policy-title" className="text-[10px] font-bold uppercase tracking-wide text-telegram-primary">Android transfer reliability</h3>
-                    <p className="mt-1 text-[10px] leading-4 text-telegram-subtext">Saved queues resume after reopening. Android will notify you after a reboot or process interruption.</p>
-                  </div>
-                  <span className={`mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full ${transferAllowed ? 'bg-emerald-400' : 'bg-amber-400'}`} title={transferWaitingReason} />
-                </div>
-                <MobileSettingToggle checked={settings.androidWifiOnlyTransfers} label="Wi-Fi only" description="Wait for an unmetered network before uploading or downloading." onChange={() => updateSetting('androidWifiOnlyTransfers', !settings.androidWifiOnlyTransfers)} />
-                <MobileSettingToggle checked={settings.androidAllowRoaming} label="Allow roaming" description="Disabled by default to prevent unexpected carrier charges." onChange={() => updateSetting('androidAllowRoaming', !settings.androidAllowRoaming)} />
-                <MobileSettingToggle checked={settings.androidRequireCharging} label="Require charging" description="Only run queued transfers while external power is connected." onChange={() => updateSetting('androidRequireCharging', !settings.androidRequireCharging)} />
-                <MobileSettingToggle checked={settings.androidPauseOnLowBattery} label="Pause on low battery" description="Wait when battery is 15% or lower unless the device is charging." onChange={() => updateSetting('androidPauseOnLowBattery', !settings.androidPauseOnLowBattery)} />
-                <label className="mt-3 flex items-center justify-between gap-3 text-xs">
-                  <span><span className="block font-medium text-telegram-text">Free-space reserve</span><span className="mt-0.5 block text-[10px] text-telegram-subtext">Downloads never consume this reserve.</span></span>
-                  <select value={settings.androidMinimumFreeStorageGb} onChange={event => updateSetting('androidMinimumFreeStorageGb', Number(event.target.value))} className="min-h-11 rounded-lg border border-telegram-border bg-telegram-bg px-3 text-xs text-telegram-text">
-                    {[1, 2, 5, 10].map(value => <option key={value} value={value}>{value} GB</option>)}
-                  </select>
-                </label>
-                {!transferAllowed && <p className="mt-3 rounded-lg bg-amber-500/10 px-3 py-2 text-[10px] text-amber-300">{transferWaitingReason}</p>}
-                {androidTransferEnvironment?.backgroundRestricted && <p className="mt-2 text-[10px] text-amber-300">Android battery settings currently restrict this app. Transfers will recover from the saved queue when you reopen it.</p>}
-              </section>
-            )}
-
-            <div className="rounded-2xl border border-telegram-border/30 bg-telegram-hover/20 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 gap-2.5">
-                  <Database className="mt-0.5 h-4 w-4 shrink-0 text-telegram-primary" aria-hidden="true" />
-                  <div>
-                    <p className="text-xs font-medium">{t('common.offline_files')}</p>
-                    <p className="mt-0.5 text-[10px] leading-4 text-telegram-subtext">{t('settings.offline_cache_desc')}</p>
-                    <p className="mt-1 text-[10px] font-mono text-telegram-primary">
-                      {offlineCache
-                        ? t('settings.offline_cache_usage', { count: offlineCache.file_count, used: formatBytes(offlineCache.total_bytes), limit: formatBytes(offlineCache.max_bytes) })
-                        : t('common.loading')}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex shrink-0 gap-1">
-                  <button type="button" onClick={() => void refetchOfflineCache()} disabled={offlineCacheLoading} className="min-h-11 min-w-11 rounded-xl p-2 text-telegram-subtext" aria-label={t('settings.refresh_offline_cache')}>
-                    <RefreshCw className={`mx-auto h-4 w-4 ${offlineCacheLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
-                  </button>
-                  <button type="button" onClick={() => void clearOfflineCache()} disabled={!offlineCache?.file_count || offlineCacheLoading} className="min-h-11 rounded-xl bg-red-500/10 px-3 text-[11px] font-semibold text-red-400 disabled:opacity-40">
-                    {t('settings.clear')}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {isAndroid && (
-              <section className="rounded-2xl border border-telegram-border/30 bg-telegram-hover/20 p-4" aria-labelledby="android-media-title">
-                <h3 id="android-media-title" className="mb-2 text-[10px] font-bold uppercase tracking-wide text-telegram-primary">Media &amp; playback</h3>
-                <MobileSettingToggle checked={settings.androidPrivateMediaMetadata} label="Private system metadata" description="Show “Private media” instead of filenames on the lock screen, Bluetooth devices, and system controls." onChange={() => updateSetting('androidPrivateMediaMetadata', !settings.androidPrivateMediaMetadata)} />
-                <div className="grid grid-cols-2 gap-3 py-3">
-                  <label className="text-[10px] text-telegram-subtext">{i18n.t("playback.speed_label")}<select value={settings.androidPlaybackSpeed} onChange={event => updateSetting('androidPlaybackSpeed', Number(event.target.value))} className="mt-1 min-h-11 w-full rounded-lg border border-telegram-border bg-telegram-bg px-2 text-xs text-telegram-text">{[0.5, 0.75, 1, 1.25, 1.5, 2].map(value => <option key={value} value={value}>{value}×</option>)}</select></label>
-                  <label className="text-[10px] text-telegram-subtext">Movie orientation<select value={settings.androidMediaOrientation} onChange={event => updateSetting('androidMediaOrientation', event.target.value as 'auto' | 'landscape' | 'portrait')} className="mt-1 min-h-11 w-full rounded-lg border border-telegram-border bg-telegram-bg px-2 text-xs text-telegram-text"><option value="auto">{i18n.t("settings.auto")}</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></label>
-                  <label className="text-[10px] text-telegram-subtext">Subtitle size<select value={settings.androidSubtitleScale} onChange={event => updateSetting('androidSubtitleScale', Number(event.target.value))} className="mt-1 min-h-11 w-full rounded-lg border border-telegram-border bg-telegram-bg px-2 text-xs text-telegram-text"><option value={0.8}>Small</option><option value={1}>Default</option><option value={1.25}>Large</option><option value={1.5}>Extra large</option></select></label>
-                  <label className="text-[10px] text-telegram-subtext">Offline cache<select value={settings.androidMediaCacheMaxGb} onChange={event => updateSetting('androidMediaCacheMaxGb', Number(event.target.value))} className="mt-1 min-h-11 w-full rounded-lg border border-telegram-border bg-telegram-bg px-2 text-xs text-telegram-text">{[0.5, 1, 2, 5, 10, 25].map(value => <option key={value} value={value}>{value} GB</option>)}</select></label>
-                </div>
-                <p className="text-[10px] leading-4 text-telegram-subtext">Audio/subtitle track selection and playback speed are also available from the player controls. Playback position is saved per file.</p>
-              </section>
-            )}
-
-            {isAndroid && (
-              <section className="rounded-2xl border border-telegram-border/30 bg-telegram-hover/20 p-4" aria-labelledby="android-privacy-title">
-                <h3 id="android-privacy-title" className="mb-2 text-[10px] font-bold uppercase tracking-wide text-telegram-primary">Device privacy</h3>
-                <MobileSettingToggle checked={settings.androidBiometricLock} label="Biometric or device lock" description="Require a biometric, PIN, pattern, or device password after Telegram Drive has been in the background." onChange={() => void handleBiometricLockToggle()} />
-                <MobileSettingToggle checked={settings.androidPrivacyScreen} label="Block screenshots & Recents previews" description="Use Android FLAG_SECURE for the app and sensitive in-app media." onChange={() => updateSetting('androidPrivacyScreen', !settings.androidPrivacyScreen)} />
-                <label className="mt-3 flex items-center justify-between gap-3 text-xs">
-                  <span><span className="block font-medium text-telegram-text">Lock after backgrounding</span><span className="mt-0.5 block text-[10px] text-telegram-subtext">Applies when device lock is enabled.</span></span>
-                  <select value={settings.androidLockAfterBackgroundMinutes} onChange={event => updateSetting('androidLockAfterBackgroundMinutes', Number(event.target.value))} disabled={!settings.androidBiometricLock} className="min-h-11 rounded-lg border border-telegram-border bg-telegram-bg px-3 text-xs text-telegram-text disabled:opacity-50"><option value={0}>Immediately</option><option value={1}>1 minute</option><option value={5}>5 minutes</option><option value={15}>15 minutes</option><option value={60}>1 hour</option></select>
-                </label>
-              </section>
-            )}
-
-            {/* Proxy Configuration */}
-            <div className="p-4 rounded-2xl bg-telegram-hover/20 border border-telegram-border/30 space-y-4">
-              <h3 className="text-sm font-bold text-telegram-primary tracking-wide uppercase text-[10px] flex items-center gap-1.5">
-                <Shield className="w-3 h-3" />
-                {t('common.proxy')}
-              </h3>
-
-              {/* Enable Proxy Toggle */}
-              <div className="flex items-center justify-between py-2 border-b border-telegram-border/20">
-                <div>
-                  <p className="text-xs font-medium">{t('common.enable_proxy')}</p>
-                  <p className="text-[10px] text-telegram-subtext">{t('settings.enable_proxy_desc')}</p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={settings.proxyEnabled}
-                  aria-label={t('common.enable_proxy')}
-                  onClick={() => updateSetting('proxyEnabled', !settings.proxyEnabled)}
-                  className={`relative w-11 h-6 rounded-full transition-colors duration-200 flex-shrink-0 ${settings.proxyEnabled ? 'bg-telegram-primary' : 'bg-telegram-border'}`}
-                >
-                  <span className={`absolute top-0.5 start-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200 ${settings.proxyEnabled ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'}`} />
-                </button>
-              </div>
-
-              {/* Proxy Type */}
-              <div className="flex items-center justify-between py-2 border-b border-telegram-border/20">
-                <div>
-                  <p className="text-xs font-medium">{t('common.proxy_type')}</p>
-                  <p className="text-[10px] text-telegram-subtext">{t('settings.socks5_desc_mobile')}</p>
-                </div>
-                <div className="relative">
-                  <select
-                    value={settings.proxyType}
-                    onChange={e => updateSetting('proxyType', e.target.value as 'socks5')}
-                    className="appearance-none bg-telegram-bg border border-telegram-border rounded-lg pl-2.5 pr-7 py-1.5 text-xs text-telegram-text focus:outline-none focus:border-telegram-primary/50 transition cursor-pointer"
-                  >
-                    <option value="socks5">SOCKS5</option>
-                  </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-telegram-subtext absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-
-              {/* Host */}
-              <div className="flex items-center justify-between py-2 border-b border-telegram-border/20">
-                <div>
-                  <p className="text-xs font-medium">{t('common.host')}</p>
-                  <p className="text-[10px] text-telegram-subtext">{t('settings.host_desc')}</p>
-                </div>
-                <input
-                  type="text"
-                  placeholder="127.0.0.1"
-                  value={settings.proxyHost}
-                  onChange={e => updateSetting('proxyHost', e.target.value)}
-                  className="w-32 bg-telegram-bg border border-telegram-border rounded-lg px-2 py-1.5 text-xs text-telegram-text text-right focus:outline-none focus:border-telegram-primary/50 transition placeholder:text-telegram-subtext/40"
-                />
-              </div>
-
-              {/* Port */}
-              <div className="flex items-center justify-between py-2 border-b border-telegram-border/20">
-                <div>
-                  <p className="text-xs font-medium">{t('common.port')}</p>
-                  <p className="text-[10px] text-telegram-subtext">{t('settings.port_desc')}</p>
-                </div>
-                <input
-                  type="number"
-                  min="1"
-                  max="65535"
-                  value={settings.proxyPort}
-                  onChange={e => updateSetting('proxyPort', Math.max(1, Math.min(65535, parseInt(e.target.value) || 1080)))}
-                  className="w-20 bg-telegram-bg border border-telegram-border rounded-lg px-2 py-1.5 text-xs text-telegram-text text-center focus:outline-none focus:border-telegram-primary/50 transition"
-                />
-              </div>
-
-              {/* SOCKS5 auth fields */}
-              {settings.proxyType === 'socks5' && (
-                <>
-                  <div className="flex items-center justify-between py-2 border-b border-telegram-border/20">
-                    <div>
-                      <p className="text-xs font-medium">{t('common.username')}</p>
-                      <p className="text-[10px] text-telegram-subtext">{t('settings.optional')}</p>
-                    </div>
-                    <input
-                      type="text"
-                      placeholder={t('settings.optional')}
-                      value={settings.proxyUsername}
-                      onChange={e => updateSetting('proxyUsername', e.target.value)}
-                      className="w-32 bg-telegram-bg border border-telegram-border rounded-lg px-2 py-1.5 text-xs text-telegram-text text-right focus:outline-none focus:border-telegram-primary/50 transition placeholder:text-telegram-subtext/40"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between py-2">
-                    <div>
-                      <p className="text-xs font-medium">{t('common.password')}</p>
-                      <p className="text-[10px] text-telegram-subtext">{t('settings.optional')}</p>
-                    </div>
-                    <input
-                      type="password"
-                      placeholder={t('settings.optional')}
-                      value={settings.proxyPassword}
-                      onChange={e => updateSetting('proxyPassword', e.target.value)}
-                      className="w-32 bg-telegram-bg border border-telegram-border rounded-lg px-2 py-1.5 text-xs text-telegram-text text-right focus:outline-none focus:border-telegram-primary/50 transition placeholder:text-telegram-subtext/40"
-                    />
-                  </div>
-                </>
-              )}
-
-              {/* Info note */}
-              <div className="p-2.5 rounded-lg bg-yellow-500/5 border border-yellow-500/10">
-                <p className="text-[10px] text-yellow-400/70 leading-relaxed">
-                  {t('settings.proxy_reconnect_note')}
-                </p>
-              </div>
-            </div>
-
-            {/* Shared Files (Android only) */}
-            {isAndroid && cachedFiles.length > 0 && (
-              <div className="p-4 rounded-2xl bg-telegram-hover/20 border border-telegram-border/30 space-y-4">
-                <h3 className="text-sm font-bold text-telegram-primary tracking-wide uppercase text-[10px] flex items-center gap-1.5">
-                  <Share2 className="w-3 h-3" />
-                  {t('settings.shared_files', { count: cachedFiles.length })}
-                </h3>
-                <div className="space-y-2">
-                  {cachedFiles.map((entry) => {
-                    const isUploading = uploadingCacheFiles.has(entry.cached_path);
-                    return (
-                      <div
-                        key={entry.cached_path}
-                        className="flex items-center justify-between p-3 rounded-xl bg-telegram-bg/50 border border-telegram-border/30"
-                      >
-                        <div className="min-w-0 flex-1 mr-2">
-                          <p className="text-xs font-semibold text-telegram-text truncate">{entry.file_name}</p>
-                          <p className="text-[10px] text-telegram-subtext/60 font-mono">{formatBytes(entry.file_size)}</p>
-                        </div>
-                        <button
-                          onClick={() => handleUploadCachedFile(entry)}
-                          disabled={isUploading || !isConnected}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-telegram-primary text-black hover:bg-telegram-primary/95 border border-telegram-primary/10 active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
-                        >
-                          {isUploading ? (
-                            <>
-                              <div className="w-3 h-3 border-2 border-black/30 border-t-black rounded-full animate-spin" />
-                              {t('settings.uploading')}
-                            </>
-                          ) : (
-                            <>
-                              <UploadCloud className="w-3 h-3" />
-                              {t('common.upload')}
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-                <button
-                  onClick={handleClearCachedFiles}
-                  className="w-full text-center text-[10px] text-red-400/60 hover:text-red-400 transition-colors py-1"
-                >
-                  {t('settings.clear_shared_files')}
-                </button>
-              </div>
-            )}
-
-            <div className="space-y-4 rounded-2xl border border-telegram-border/30 bg-telegram-hover/20 p-4">
-              <h3 className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-telegram-primary">
-                <Shield className="h-3 w-3" aria-hidden="true" />
-                Privacy &amp; support
-              </h3>
-              <div id="mobile-supporter-card" className="scroll-mt-24">
-                <MobileSupporterCard />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowHelp(true)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-telegram-border/40 bg-telegram-bg/50 px-3 py-2.5 text-[11px] font-semibold text-telegram-text"
-                >
-                  <HelpCircle className="h-3.5 w-3.5 text-telegram-primary" aria-hidden="true" />
-                  {i18n.t('ui_copy.help_faq')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openUrl('https://github.com/caamer20/Telegram-Drive/blob/main/PRIVACY.md')}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-telegram-border/40 bg-telegram-bg/50 px-3 py-2.5 text-[11px] font-semibold text-telegram-text"
-                >
-                  Privacy policy <ExternalLink className="h-3 w-3 text-telegram-primary" aria-hidden="true" />
-                </button>
-              </div>
-              <p className="text-[10px] leading-relaxed text-telegram-subtext">Credentials and settings stay on this device. File transfers go directly between this app and Telegram; sponsor content is provided by the named advertising service.</p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-telegram-hover/20 border border-telegram-border/30 space-y-4">
-              <h3 className="text-sm font-bold text-telegram-primary tracking-wide uppercase text-[10px]">{t('common.about')}</h3>
-              <div className="flex flex-col items-center py-3 space-y-4">
-                <img src="/logo.svg" className="w-14 h-14 drop-shadow-lg" alt={i18n.t('common.app_title')} />
-                <div className="text-center">
-                  <p className="text-sm font-bold text-telegram-text">{i18n.t("common.app_title")}</p>
-                  <p className="text-[11px] text-telegram-subtext mt-0.5">v{appVersion}</p>
-                </div>
-
-                <div className="w-10 h-px bg-telegram-border" />
-
-                <div className="text-center space-y-2.5">
-                  <p className="text-xs font-semibold text-telegram-text">Cameron Amer</p>
-
-                  <button
-                    onClick={(e) => { e.preventDefault(); openUrl('https://www.cameronamer.com'); }}
-                    className="flex items-center justify-center gap-1.5 text-[11px] text-telegram-primary hover:text-telegram-primary/80 transition-colors cursor-pointer"
-                  >
-                    <Globe className="w-3 h-3" />
-                    www.cameronamer.com
-                  </button>
-
-                  <button
-                    onClick={(e) => { e.preventDefault(); openUrl('https://github.com/caamer20/telegram-drive'); }}
-                    className="flex items-center justify-center gap-1.5 text-[11px] text-telegram-primary hover:text-telegram-primary/80 transition-colors cursor-pointer"
-                  >
-                    <svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-                    </svg>
-                    github.com/caamer20/telegram-drive
-                  </button>
-                </div>
-
-                <p className="text-[10px] text-telegram-subtext/60 leading-relaxed text-center px-2">
-                  {t('settings.tagline')}
-                </p>
-              </div>
-            </div>
-
-            <button onClick={handleLogout} className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 font-semibold text-xs active:scale-98 transition-all duration-200">
-              <LogOut className="w-4 h-4" />
-              {t('common.logout')}
-            </button>
-          </div>
+            <button type="button" onClick={handleLogout} className="quiet-control mt-6 flex min-h-11 items-center gap-2 px-3 text-sm text-app-danger"><LogOut className="h-4 w-4" />{t('common.logout')}</button>
+          </section>
         )}
       </main>
+      <Sheet open={settingsCategory !== null} onOpenChange={open => { if (!open) setSettingsCategory(null); }}>
+        <SheetContent side="bottom" className="h-[92dvh] max-h-[92dvh] overflow-y-auto">
+          <SheetHeader><SheetTitle>{settingsCategory ? categoryLabel(settingsCategory) : t('common.settings')}</SheetTitle><SheetDescription className="sr-only">{t('common.settings')}</SheetDescription></SheetHeader>
+          {settingsCategory && sharedSettingsCategories.includes(settingsCategory as SettingsTab) ? (
+            <LazyFeatureBoundary><LazySettingsPage key={`${ownerId}:${settingsCategory}`} ownerId={ownerId} isOpen onClose={() => setSettingsCategory(null)} presentation="section" initialTab={settingsCategory as SettingsTab} focusSupporter={settingsCategory === 'license'} /></LazyFeatureBoundary>
+          ) : settingsCategory === 'diagnostics' ? (
+            <div className="space-y-5 p-5 text-sm">
+              <p className="flex items-center justify-between gap-3"><span>{t('common.status')}</span><span className={isConnected ? 'text-app-text' : 'text-app-danger'}>{isConnected ? t('common.connected_telegram') : t('settings.offline')}</span></p>
+              <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-medium">{t('common.ping')}</p><p className="mt-1 text-xs text-app-text-secondary">{latencyMs === null ? t('settings.not_tested') : latencyMs >= 0 ? `${latencyMs} ms` : t('settings.offline')}</p></div><button type="button" onClick={handleCheckLatency} disabled={checkingLatency} className="quiet-control min-h-11 border border-app-border px-3">{checkingLatency ? t('settings.testing') : t('settings.check_ping')}</button></div>
+              {bandwidth && <div><p className="mb-3 font-mono text-xs">↑ {formatBytes(bandwidth.up_bytes)} · ↓ {formatBytes(bandwidth.down_bytes)}</p><BandwidthWidget bandwidth={bandwidth} /></div>}
+              <button type="button" onClick={() => void handleCopyDiagnostics()} disabled={copyingDiagnostics} className="quiet-control min-h-11 border border-app-border px-3">{copyingDiagnostics ? t('common.loading') : t('settings.copy_diagnostics')}</button>
+            </div>
+          ) : settingsCategory === 'offline' ? (
+            <div className="space-y-4 p-5 text-sm">
+              <p className="leading-6 text-app-text-secondary">{t('settings.offline_cache_desc')}</p>
+              <p className="font-mono text-xs">{offlineCache ? t('settings.offline_cache_usage', { count: offlineCache.file_count, used: formatBytes(offlineCache.total_bytes), limit: formatBytes(offlineCache.max_bytes) }) : t('common.loading')}</p>
+              <div className="flex flex-wrap gap-2"><button type="button" onClick={() => void refetchOfflineCache()} disabled={offlineCacheLoading} className="quiet-control min-h-11 border border-app-border px-3">{t('settings.refresh_offline_cache')}</button><button type="button" onClick={() => void clearOfflineCache()} disabled={!offlineCache?.file_count || offlineCacheLoading} className="quiet-control min-h-11 px-3 text-app-danger">{t('settings.clear')}</button></div>
+            </div>
+          ) : settingsCategory === 'android-transfers' ? (
+            <div className="p-5">
+              <p className="mb-3 text-sm leading-6 text-app-text-secondary">Saved queues resume after reopening. Android will notify you after a reboot or process interruption.</p>
+              <MobileSettingToggle checked={settings.androidWifiOnlyTransfers} label="Wi-Fi only" description="Wait for an unmetered network before uploading or downloading." onChange={() => updateSetting('androidWifiOnlyTransfers', !settings.androidWifiOnlyTransfers)} />
+              <MobileSettingToggle checked={settings.androidAllowRoaming} label="Allow roaming" description="Disabled by default to prevent unexpected carrier charges." onChange={() => updateSetting('androidAllowRoaming', !settings.androidAllowRoaming)} />
+              <MobileSettingToggle checked={settings.androidRequireCharging} label="Require charging" description="Only run queued transfers while external power is connected." onChange={() => updateSetting('androidRequireCharging', !settings.androidRequireCharging)} />
+              <MobileSettingToggle checked={settings.androidPauseOnLowBattery} label="Pause on low battery" description="Wait when battery is 15% or lower unless the device is charging." onChange={() => updateSetting('androidPauseOnLowBattery', !settings.androidPauseOnLowBattery)} />
+              <label className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm"><span>Free-space reserve<span className="mt-1 block text-xs text-app-text-secondary">Downloads never consume this reserve.</span></span><select value={settings.androidMinimumFreeStorageGb} onChange={event => updateSetting('androidMinimumFreeStorageGb', Number(event.target.value))} className="min-h-11 rounded-control border border-app-border bg-app-surface px-3">{[1, 2, 5, 10].map(value => <option key={value} value={value}>{value} GB</option>)}</select></label>
+              {!transferAllowed && <p className="text-sm leading-6 text-app-text-secondary">{transferWaitingReason}</p>}
+              {androidTransferEnvironment?.backgroundRestricted && <p className="mt-2 text-sm leading-6 text-app-text-secondary">Android battery settings currently restrict this app. Transfers will recover from the saved queue when you reopen it.</p>}
+            </div>
+          ) : settingsCategory === 'android-media' ? (
+            <div className="p-5">
+              <MobileSettingToggle checked={settings.androidPrivateMediaMetadata} label="Private system metadata" description="Show “Private media” instead of filenames on the lock screen, Bluetooth devices, and system controls." onChange={() => updateSetting('androidPrivateMediaMetadata', !settings.androidPrivateMediaMetadata)} />
+              <div className="grid grid-cols-1 gap-4 py-4 sm:grid-cols-2">
+                <label className="text-sm">{t('playback.speed_label')}<select value={settings.androidPlaybackSpeed} onChange={event => updateSetting('androidPlaybackSpeed', Number(event.target.value))} className="mt-2 min-h-11 w-full rounded-control border border-app-border bg-app-surface px-3">{[0.5, 0.75, 1, 1.25, 1.5, 2].map(value => <option key={value} value={value}>{value}×</option>)}</select></label>
+                <label className="text-sm">Movie orientation<select value={settings.androidMediaOrientation} onChange={event => updateSetting('androidMediaOrientation', event.target.value as 'auto' | 'landscape' | 'portrait')} className="mt-2 min-h-11 w-full rounded-control border border-app-border bg-app-surface px-3"><option value="auto">{t('settings.auto')}</option><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></label>
+                <label className="text-sm">Subtitle size<select value={settings.androidSubtitleScale} onChange={event => updateSetting('androidSubtitleScale', Number(event.target.value))} className="mt-2 min-h-11 w-full rounded-control border border-app-border bg-app-surface px-3"><option value={0.8}>Small</option><option value={1}>Default</option><option value={1.25}>Large</option><option value={1.5}>Extra large</option></select></label>
+                <label className="text-sm">Offline cache<select value={settings.androidMediaCacheMaxGb} onChange={event => updateSetting('androidMediaCacheMaxGb', Number(event.target.value))} className="mt-2 min-h-11 w-full rounded-control border border-app-border bg-app-surface px-3">{[0.5, 1, 2, 5, 10, 25].map(value => <option key={value} value={value}>{value} GB</option>)}</select></label>
+              </div>
+              <p className="text-xs leading-5 text-app-text-secondary">Audio/subtitle track selection and playback speed are also available from the player controls. Playback position is saved per file.</p>
+            </div>
+          ) : settingsCategory === 'android-privacy' ? (
+            <div className="p-5">
+              <MobileSettingToggle checked={settings.androidBiometricLock} label="Biometric or device lock" description="Require a biometric, PIN, pattern, or device password after Telegram Drive has been in the background." onChange={() => void handleBiometricLockToggle()} />
+              <MobileSettingToggle checked={settings.androidPrivacyScreen} label="Block screenshots & Recents previews" description="Use Android FLAG_SECURE for the app and sensitive in-app media." onChange={() => updateSetting('androidPrivacyScreen', !settings.androidPrivacyScreen)} />
+              <label className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm"><span>Lock after backgrounding<span className="mt-1 block text-xs text-app-text-secondary">Applies when device lock is enabled.</span></span><select value={settings.androidLockAfterBackgroundMinutes} onChange={event => updateSetting('androidLockAfterBackgroundMinutes', Number(event.target.value))} disabled={!settings.androidBiometricLock} className="min-h-11 rounded-control border border-app-border bg-app-surface px-3 disabled:opacity-50"><option value={0}>Immediately</option><option value={1}>1 minute</option><option value={5}>5 minutes</option><option value={15}>15 minutes</option><option value={60}>1 hour</option></select></label>
+            </div>
+          ) : settingsCategory === 'shared-files' ? (
+            <div className="divide-y divide-app-border px-5 pb-5">
+              {cachedFiles.map(entry => <div key={entry.cached_path} className="flex min-w-0 flex-wrap items-center gap-3 py-4"><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium"><bdi>{entry.file_name}</bdi></p><p className="mt-1 text-xs text-app-text-secondary">{formatBytes(entry.file_size)}</p></div><button type="button" onClick={() => void handleUploadCachedFile(entry)} disabled={uploadingCacheFiles.has(entry.cached_path) || !ownerId} className="quiet-control min-h-11 shrink-0 border border-app-border px-3 text-sm disabled:opacity-50">{uploadingCacheFiles.has(entry.cached_path) ? t('settings.uploading') : t('common.upload')}</button></div>)}
+              {cachedFiles.length > 0 ? <button type="button" onClick={() => void handleClearCachedFiles()} className="quiet-control min-h-11 px-3 text-sm text-app-danger">{t('settings.clear_shared_files')}</button> : <p className="py-8 text-center text-sm text-app-text-secondary">{t('settings.shared_files', { count: 0 })}</p>}
+            </div>
+          ) : null}
+        </SheetContent>
+      </Sheet>
 
-      {/* Slide-out Sidebar Drawer Overlay */}
-      {isSidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 z-[100] backdrop-blur-sm transition-opacity duration-300 md:hidden"
-          onClick={() => setIsSidebarOpen(false)}
-        />
-      )}
-
-      {/* Slide-out Sidebar Drawer Panel */}
-      <div
-        className={`fixed top-0 left-0 bottom-0 w-[280px] bg-telegram-surface border-r border-telegram-border/60 z-[110] shadow-2xl flex flex-col pt-[calc(1rem+env(safe-area-inset-top,24px))] pb-[calc(1rem+env(safe-area-inset-bottom,0px))] transition-transform duration-300 ease-out transform md:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          }`}
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="p-4 flex items-center justify-between border-b border-telegram-border/30">
-          <div className="flex items-center gap-2">
-            <img src="/logo.svg" className="w-8 h-8 drop-shadow-lg" alt={i18n.t('common.app_title')} />
-            <span className="font-bold text-base text-telegram-text tracking-tight">{i18n.t("common.app_title")}</span>
-          </div>
-          <button
-            onClick={() => setIsSidebarOpen(false)}
-            className="min-h-11 min-w-11 p-1 rounded-lg bg-telegram-hover/30 hover:bg-telegram-hover/60 text-telegram-subtext text-xs md:hidden"
-            aria-label={i18n.t('ui_copy.close_folders')}
-          >
-            ✕
-          </button>
-        </div>
-
+      <Sheet open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
+        <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto">
+          <SheetHeader><SheetTitle>{t('ui_copy.open_folders')}</SheetTitle><SheetDescription className="sr-only">{t('ui_copy.open_folders')}</SheetDescription></SheetHeader>
         {/* Scrollable Folder List */}
-        <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto min-h-0">
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-4 py-3" aria-label={t('ui_copy.open_folders')}>
           <button
             onClick={() => {
               setActiveFolderId(null);
               setIsSidebarOpen(false);
             }}
-            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 ${activeFolderId === null
-                ? 'bg-telegram-primary/15 text-telegram-primary border border-telegram-primary/15'
-                : 'text-telegram-subtext hover:bg-telegram-hover/40 hover:text-telegram-text border border-transparent'
-              }`}
+            className={`quiet-control flex min-h-12 w-full items-center justify-between px-3 text-start text-sm ${activeFolderId === null ? 'bg-app-selected font-medium text-app-accent' : 'text-app-text-secondary hover:bg-app-hover'}`}
           >
             <span>{i18n.t("common.saved_messages")}</span>
           </button>
@@ -1554,27 +1059,24 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
                   setActiveFolderId(folder.id);
                   setIsSidebarOpen(false);
                 }}
-                className={`flex-1 text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 ${
-                  activeFolderId === folder.id
-                    ? 'bg-telegram-primary/15 text-telegram-primary border border-telegram-primary/15'
-                    : 'text-telegram-subtext hover:bg-telegram-hover/40 hover:text-telegram-text border border-transparent'
-                }`}
+                className={`quiet-control min-h-12 min-w-0 flex-1 px-3 text-start text-sm ${activeFolderId === folder.id ? 'bg-app-selected font-medium text-app-accent' : 'text-app-text-secondary hover:bg-app-hover'}`}
               >
                 <span className="flex items-center gap-1.5 max-w-[150px]">
                   <span className="truncate">{folder.name}</span>
                   {isPublic ? (
-                    <Globe className="w-3 h-3 text-emerald-400 flex-shrink-0" />
+                    <Globe className="h-3 w-3 shrink-0 text-app-text-tertiary" />
                   ) : (
-                    <Lock className="w-3 h-3 text-amber-400/60 flex-shrink-0" />
+                    <Lock className="h-3 w-3 shrink-0 text-app-text-tertiary" />
                   )}
                 </span>
               </button>
               <button
                 onClick={(e) => {
                   e.stopPropagation();
+                  setIsSidebarOpen(false);
                   setFolderActionMenu(folder);
                 }}
-                className="flex-shrink-0 p-2 rounded-xl hover:bg-telegram-hover/40 active:bg-telegram-hover/60 text-telegram-subtext/60 hover:text-telegram-subtext transition-all duration-200"
+                className="quiet-control flex min-h-11 min-w-11 shrink-0 items-center justify-center text-app-text-secondary hover:bg-app-hover"
                 aria-label={i18n.t('ui_copy.folder_actions')}
               >
                 <MoreVertical className="w-3.5 h-3.5" />
@@ -1585,25 +1087,21 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
         </nav>
 
         {/* Action Panel & Connection Status */}
-        <div className="px-4 py-3 border-t border-telegram-border/30 space-y-3">
+        <div className="space-y-3 border-t border-app-border px-4 py-3">
           <BandwidthWidget bandwidth={bandwidth ?? null} />
           <button
-            onClick={async () => {
-              const name = prompt(i18n.t('files.folder_name'));
-              if (name && name.trim()) {
-                await handleCreateFolder(name.trim());
-              }
-            }}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold text-telegram-subtext hover:text-telegram-text border border-dashed border-telegram-border/60 hover:bg-telegram-hover/20 transition-all duration-200"
+            onClick={() => { setIsSidebarOpen(false); setShowCreateFolder(true); }}
+            className="quiet-control flex min-h-11 w-full items-center justify-center gap-2 border border-app-border py-2.5 text-sm text-app-text-secondary hover:bg-app-hover"
           >
             + {i18n.t('common.create_folder')}
           </button>
-          <div className="flex items-center gap-2 text-telegram-subtext text-[10px] font-semibold uppercase tracking-wider">
-            <span className={`w-1.5 h-1.5 rounded-full ${isConnected ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
+          <div className="flex items-center gap-2 text-xs text-app-text-secondary">
+            <span className={`h-1.5 w-1.5 rounded-full ${isConnected ? 'bg-app-accent' : 'bg-app-danger'}`} />
             <span>{isConnected ? i18n.t("settings.proxy_status_connected") : i18n.t("settings.offline")}</span>
           </div>
         </div>
-      </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Folder action popover (replaces swipe-to-reveal) */}
       {folderActionMenu && (
@@ -1624,12 +1122,11 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
         />
       )}
 
-      {/* Floating Bottom Nav Bar */}
+      {/* Persistent safe-area navigation */}
       <BottomNavBar activeTab={activeTab} setActiveTab={setActiveTab} isAndroid={isAndroid} isTelevision={isTelevision} />
 
-      {/* Adsterra Banner (Android only) — z-[60] keeps it above the BottomNavBar (z-50).
-           Positioned at bottom-[144px] to sit cleanly above the nav bar (~60px tall, at bottom-20=80px). */}
-      <div className={`fixed bottom-[144px] left-0 right-0 z-[60] ${isTelevision ? 'tv-sponsor-placement' : ''}`}>
+      {/* Sponsor visibility keeps the existing entitlement and transfer policy. */}
+      <div className={`fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom,0px))] z-30 ${isTelevision ? 'tv-sponsor-placement' : ''}`}>
         <AdsterraBanner
           visible={adVisible}
           onSupport={openMobileSupporter}
@@ -1643,15 +1140,9 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
           <LazyMobileMediaPlayer
             key={playingFile.id}
             file={playingFile}
-            onClose={() => setPlayingFile(null)}
+            onClose={closePlayer}
             activeFolderId={activeFolderId}
-            preferences={{
-              privateMetadata: settings.androidPrivateMediaMetadata,
-              privacyScreen: settings.androidPrivacyScreen,
-              orientation: settings.androidMediaOrientation,
-              subtitleScale: settings.androidSubtitleScale,
-              playbackSpeed: settings.androidPlaybackSpeed,
-            }}
+            preferences={mediaPreferences}
           />
         </LazyFeatureBoundary>
       )}
@@ -1676,14 +1167,27 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
         </LazyFeatureBoundary>
       )}
 
-      {shareFile && (
+      {shareFile && shareOwnerId && (
         <ShareDialog
+          ownerId={shareOwnerId}
           file={shareFile}
           onClose={() => setShareFile(null)}
           folders={folders}
           activeFolderId={activeFolderId}
         />
       )}
+
+      {showCreateFolder && <LazyFeatureBoundary><LazyCreateFolderDialog
+        onClose={() => setShowCreateFolder(false)}
+        onCreate={async name => { const isCurrent = captureAction(); await handleCreateFolder(name); if (!isCurrent()) throw new Error('ACCOUNT_CHANGED'); }}
+      /></LazyFeatureBoundary>}
+
+      {renameTarget && <LazyFeatureBoundary><LazyRenameFileModal
+        fileName={renameTarget.name}
+        localOnly={renameKind(renameTarget) === 'alias'}
+        onRename={async name => { if (!await renameOwnedFile(renameTarget, name)) throw new Error('ACCOUNT_CHANGED'); }}
+        onClose={() => setRenameTarget(current => current === renameTarget ? null : current)}
+      /></LazyFeatureBoundary>}
 
       {settingsLoaded && !settings.driveTourSeen && (
         <DriveConceptTour
@@ -1703,34 +1207,11 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
         />
       )}
 
-      {/* Bulk Share Results Modal */}
-      {bulkShareLinks && (
-        <div
-          className="fixed inset-0 z-[150] flex items-end justify-center bg-black/50 backdrop-blur-sm"
-          onClick={() => setBulkShareLinks(null)}
-        >
-          <div
-            className="w-full max-w-lg bg-[#1c1c1e] border border-white/10 rounded-t-3xl p-5 pb-8 shadow-2xl animate-in slide-in-from-bottom duration-300 max-h-[70vh] flex flex-col"
-            onClick={e => e.stopPropagation()}
-          >
-            {/* Drag handle */}
-            <div className="flex justify-center mb-4">
-              <div className="w-10 h-1 rounded-full bg-white/20" />
-            </div>
-
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Link className="w-4 h-4 text-telegram-primary" />
-                {i18n.t('common.action_count', { action: i18n.t('files.share_link'), count: bulkShareLinks.length })}
-              </h3>
-              <button
-                onClick={() => setBulkShareLinks(null)}
-                className="p-1.5 rounded-lg hover:bg-white/10 text-telegram-subtext"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
+      {/* Share results use one managed action sheet. */}
+      <Sheet open={bulkShareLinks !== null} onOpenChange={open => { if (!open) setBulkShareLinks(null); }}>
+        <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto">
+          <SheetHeader><SheetTitle>{t('common.action_count', { action: t('files.share_link'), count: bulkShareLinks?.length ?? 0 })}</SheetTitle><SheetDescription className="sr-only">{t('files.share_link')}</SheetDescription></SheetHeader>
+          <div className="p-5">
             {bulkShareLoading ? (
               <div className="flex flex-col items-center justify-center py-12 space-y-3">
                 <Loader2 className="w-8 h-8 text-telegram-primary animate-spin" />
@@ -1738,35 +1219,36 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
               </div>
             ) : (
               <div className="flex-1 overflow-y-auto space-y-2 min-h-0">
-                {bulkShareLinks.map(({ file, link }) => {
+                {bulkShareLinks?.map(({ file, link }) => {
                   const isCopied = bulkShareCopied.has(link);
                   return (
                     <div
                       key={file.id}
-                      className="p-3 rounded-xl bg-white/5 border border-white/5 space-y-2"
+                      className="space-y-2 border-b border-app-border py-3"
                     >
-                      <p className="text-xs font-semibold text-white truncate">{file.name}</p>
+                      <p className="truncate text-sm font-medium text-app-text">{file.name}</p>
                       <div className="flex gap-2">
                         <input
                           type="text"
                           readOnly
                           value={link}
-                          className="flex-1 bg-black/30 border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-telegram-subtext focus:outline-none select-all truncate"
+                          aria-label={t('common.action_name', { action: t('files.share_link'), name: file.name })}
+                          className="min-h-11 min-w-0 flex-1 select-all truncate rounded-control border border-app-border bg-app-canvas px-2.5 text-xs text-app-text-secondary"
                         />
                         <button
                           onClick={() => handleCopyBulkLink(link)}
-                          className={`px-2.5 py-1.5 rounded-lg flex items-center justify-center transition-all flex-shrink-0 ${
-                            isCopied
-                              ? 'bg-emerald-500 border-emerald-500 text-white'
-                              : 'bg-white/10 border border-white/10 text-telegram-subtext hover:bg-white/20'
-                          }`}
+                          type="button"
+                          aria-label={t('common.action_name', { action: t('common.copy'), name: file.name })}
+                          className={`quiet-control flex min-h-11 min-w-11 shrink-0 items-center justify-center border border-app-border ${isCopied ? 'bg-app-selected text-app-accent' : 'text-app-text-secondary hover:bg-app-hover'}`}
                         >
                           {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                         </button>
                         {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
                           <button
                             onClick={() => handleNativeShareBulkLink(file, link)}
-                            className="px-2.5 py-1.5 rounded-lg bg-telegram-primary/20 hover:bg-telegram-primary/30 text-telegram-primary border border-telegram-primary/30 transition-all flex items-center justify-center flex-shrink-0"
+                            type="button"
+                            aria-label={t('common.action_name', { action: t('files.share'), name: file.name })}
+                            className="quiet-control flex min-h-11 min-w-11 shrink-0 items-center justify-center border border-app-border text-app-text-secondary hover:bg-app-hover"
                           >
                             <Share2 className="w-3.5 h-3.5" />
                           </button>
@@ -1780,13 +1262,13 @@ export default function MobileDashboard({ onLogout }: { onLogout?: () => void })
 
             <button
               onClick={() => setBulkShareLinks(null)}
-              className="w-full mt-3 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-sm font-semibold bg-white/5 text-telegram-subtext hover:bg-white/10 border border-white/5 transition-all duration-200 active:scale-[0.98] flex-shrink-0"
+              className="quiet-control mt-3 flex min-h-11 w-full shrink-0 items-center justify-center border border-app-border px-4 text-sm text-app-text-secondary hover:bg-app-hover"
             >
               {i18n.t("settings.done")}
             </button>
           </div>
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

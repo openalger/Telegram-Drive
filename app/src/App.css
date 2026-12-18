@@ -1,3 +1,4 @@
+/* Hallmark · genre: modern-minimal · macrostructure: Document workspace · design-system: design.md · designed-as-app */
 @import "tailwindcss";
 
 /* stylelint-disable at-rule-no-unknown */
@@ -8,42 +9,48 @@
   --color-white: #fff;
 }
 
-/* Quiet Utility semantic theme. Legacy telegram-* tokens remain as aliases so
-   stored custom themes and incrementally migrated components keep working. */
+/* macOS 27 Spatial Precision semantic theme (design.md). Legacy telegram-*
+   tokens remain as aliases so stored custom themes keep working seamlessly. */
 @theme {
-  --radius-control: 0.5rem;
-  --radius-container: 0.75rem;
+  --radius-control: 0.625rem;
+  --radius-container: 1.125rem;
   --radius-overlay: 1rem;
   --text-ui: 0.8125rem;
-  --text-ui--line-height: 1.125rem;
+  --text-ui--line-height: 1.25rem;
   --text-metadata: 0.75rem;
-  --text-metadata--line-height: 1rem;
+  --text-metadata--line-height: 1.0625rem;
   --text-badge: 0.6875rem;
-  --text-badge--line-height: 0.875rem;
+  --text-badge--line-height: 0.9375rem;
   --text-app-title: 0.9375rem;
-  --text-app-title--line-height: 1.25rem;
-  --color-app-canvas: #101114;
-  --color-app-sidebar: #17181c;
-  --color-app-surface: #1b1c20;
-  --color-app-surface-raised: #222329;
-  --color-app-surface-sunken: #0c0d10;
-  --color-app-accent: #2aabee;
-  --color-app-accent-hover: #43b7f2;
-  --color-app-accent-soft: rgba(42, 171, 238, 0.14);
-  --color-app-accent-contrast: #07141b;
-  --color-app-text: #f7f7f5;
-  --color-app-text-secondary: #b2b3ba;
-  --color-app-text-tertiary: #92959f;
+  --text-app-title--line-height: 1.3125rem;
+  --color-app-canvas: #0b0d12;
+  --color-app-sidebar: #141821;
+  --color-app-surface: #151922;
+  --color-app-surface-raised: #1d222e;
+  --color-app-surface-sunken: #0f1218;
+  --color-app-accent: #52a8ff;
+  --color-app-accent-hover: #70b8ff;
+  --color-app-accent-soft: rgba(82, 168, 255, 0.14);
+  --color-app-accent-contrast: #061326;
+  --color-app-text: #f2f5f9;
+  --color-app-text-secondary: #a1acb9;
+  --color-app-text-tertiary: #8c97a8;
   --color-app-border-subtle: rgba(255, 255, 255, 0.06);
-  --color-app-border: rgba(255, 255, 255, 0.1);
-  --color-app-border-strong: rgba(255, 255, 255, 0.17);
+  --color-app-border: rgba(255, 255, 255, 0.105);
+  --color-app-border-strong: rgba(255, 255, 255, 0.19);
   --color-app-hover: rgba(255, 255, 255, 0.055);
-  --color-app-selected: rgba(42, 171, 238, 0.12);
-  --color-app-overlay: rgba(6, 7, 10, 0.66);
-  --color-app-success: #45c486;
-  --color-app-warning: #e6a64c;
-  --color-app-danger: #ef6a72;
-  --color-app-info: #63a9ff;
+  --color-app-selected: rgba(82, 168, 255, 0.14);
+  --color-app-overlay: rgba(4, 6, 10, 0.66);
+  --color-app-success: #34d399;
+  --color-app-warning: #fbbf24;
+  --color-app-danger: #f87171;
+  --color-app-info: #60a5fa;
+  --color-viewer-canvas: #080a0e;
+  --color-viewer-surface: #141820;
+  --color-viewer-text: #f2f5f9;
+  --color-viewer-muted: #b2bac6;
+  --color-viewer-border: #2e3542;
+  --color-viewer-focus: #52a8ff;
 
   --color-telegram-bg: var(--color-app-canvas);
   --color-telegram-surface: var(--color-app-surface);
@@ -57,30 +64,30 @@
   --color-telegram-glass-border: var(--color-app-text);
 }
 
-/* Light Theme Overrides */
+/* Light Theme Overrides — Alabaster Mist */
 :root.light {
-  --color-app-canvas: #f5f5f2;
-  --color-app-sidebar: #efefeb;
-  --color-app-surface: #fbfbf9;
+  --color-app-canvas: #e7ebf2;
+  --color-app-sidebar: #f6f8fc;
+  --color-app-surface: #ffffff;
   --color-app-surface-raised: #ffffff;
-  --color-app-surface-sunken: #e9e9e5;
-  --color-app-accent: #0e78ad;
-  --color-app-accent-hover: #096c9e;
-  --color-app-accent-soft: rgba(22, 138, 195, 0.12);
+  --color-app-surface-sunken: #f1f4f9;
+  --color-app-accent: #0052b4;
+  --color-app-accent-hover: #004294;
+  --color-app-accent-soft: rgba(0, 82, 180, 0.09);
   --color-app-accent-contrast: #ffffff;
-  --color-app-text: #1b1c1f;
-  --color-app-text-secondary: #5d6068;
-  --color-app-text-tertiary: #66707a;
-  --color-app-border-subtle: rgba(27, 28, 31, 0.055);
-  --color-app-border: rgba(27, 28, 31, 0.1);
-  --color-app-border-strong: rgba(27, 28, 31, 0.18);
-  --color-app-hover: rgba(27, 28, 31, 0.05);
-  --color-app-selected: rgba(22, 138, 195, 0.1);
-  --color-app-overlay: rgba(18, 19, 22, 0.42);
-  --color-app-success: #178a55;
-  --color-app-warning: #a66b11;
-  --color-app-danger: #c8454e;
-  --color-app-info: #2479c8;
+  --color-app-text: #141820;
+  --color-app-text-secondary: #535e6e;
+  --color-app-text-tertiary: #606c7d;
+  --color-app-border-subtle: rgba(15, 23, 42, 0.06);
+  --color-app-border: rgba(15, 23, 42, 0.10);
+  --color-app-border-strong: rgba(15, 23, 42, 0.18);
+  --color-app-hover: rgba(15, 23, 42, 0.048);
+  --color-app-selected: rgba(0, 82, 180, 0.09);
+  --color-app-overlay: rgba(15, 23, 42, 0.36);
+  --color-app-success: #15803d;
+  --color-app-warning: #b45309;
+  --color-app-danger: #c81e1e;
+  --color-app-info: #0369a1;
 
   --color-telegram-bg: var(--color-app-canvas);
   --color-telegram-surface: var(--color-app-surface);
@@ -95,6 +102,9 @@
 }
 
 :root {
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -107,39 +117,231 @@
   --metric-control-standard: 2rem;
   --metric-control-prominent: 2.25rem;
   --metric-control-touch: 2.75rem;
-  --metric-toolbar-desktop: 3rem;
-  --metric-sidebar-collapsed: 3.25rem;
-  --metric-sidebar-expanded: 15rem;
-  --metric-navigation-row: 2rem;
-  --metric-list-row: 2.5rem;
-  --metric-grid-gap: 0.75rem;
-  --radius-control: 0.5rem;
-  --radius-container: 0.75rem;
+  --metric-toolbar-desktop: 3.25rem;
+  --metric-sidebar-collapsed: 4rem;
+  --metric-sidebar-expanded: 14.75rem;
+  --metric-navigation-row: 2.125rem;
+  --metric-list-row: 3.25rem;
+  --metric-grid-gap: 0.875rem;
+  --radius-control: 0.625rem;
+  --radius-container: 1.125rem;
   --radius-overlay: 1rem;
-  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.12), 0 6px 18px rgba(0, 0, 0, 0.07);
-  --shadow-floating: 0 14px 42px rgba(0, 0, 0, 0.22);
+  --mac-rim-top: rgba(255, 255, 255, 0.085);
+  --mac-rim-pill: rgba(255, 255, 255, 0.11);
+  --mac-window-mesh: radial-gradient(920px 520px at 14% -12%, color-mix(in srgb, var(--color-app-accent) 14%, transparent), transparent 62%), radial-gradient(760px 460px at 90% 112%, color-mix(in srgb, var(--color-app-info) 10%, transparent), transparent 58%);
+  --shadow-island: 0 2px 6px rgba(0, 0, 0, 0.34), 0 18px 40px -12px rgba(0, 0, 0, 0.52);
+  --shadow-pill: 0 1px 2px rgba(0, 0, 0, 0.32), 0 4px 12px rgba(0, 0, 0, 0.22);
+  --shadow-raised: 0 2px 4px rgba(0, 0, 0, 0.22), 0 10px 26px -6px rgba(0, 0, 0, 0.34);
+  --shadow-floating: 0 20px 48px -8px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.24);
   --motion-fast: 120ms;
   --motion-standard: 160ms;
   --motion-slow: 220ms;
-  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+:root.light {
+  --mac-rim-top: rgba(255, 255, 255, 0.88);
+  --mac-rim-pill: rgba(255, 255, 255, 0.94);
+  --mac-window-mesh: radial-gradient(920px 520px at 14% -10%, color-mix(in srgb, var(--color-app-accent) 13%, transparent), transparent 60%), radial-gradient(760px 460px at 92% 110%, color-mix(in srgb, var(--color-app-info) 11%, transparent), transparent 58%);
+  --shadow-island: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 30px -10px rgba(15, 23, 42, 0.10);
+  --shadow-pill: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 10px rgba(15, 23, 42, 0.05);
+  --shadow-raised: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 20px -6px rgba(15, 23, 42, 0.08);
+  --shadow-floating: 0 20px 44px -8px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+html,
 body,
 #root {
   margin: 0;
   padding: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+  overflow-x: clip;
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   background: var(--color-telegram-bg);
   color: var(--color-telegram-text);
 }
 
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  font-style: normal;
+}
+
 .desktop-shell {
   font-size: 0.8125rem;
-  line-height: 1.125rem;
+  line-height: 1.25rem;
+  background-color: var(--color-app-canvas);
+  background-image: var(--mac-window-mesh);
+}
+
+.desktop-workspace-body {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  gap: 0.625rem;
+  padding: 0 0.625rem 0.625rem;
+}
+
+/* macOS 27 Frameless Titlebar & Floating Chrome */
+.mac-nav-segment,
+.mac-omnibar,
+.mac-chrome-btn {
+  background: color-mix(in srgb, var(--color-app-surface) 74%, transparent);
+  border: 1px solid var(--color-app-border);
+  box-shadow: inset 0 1px 0 var(--mac-rim-pill), var(--shadow-pill);
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  transition: background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.mac-chrome-btn:hover:not(:disabled),
+.mac-omnibar:hover {
+  border-color: var(--color-app-border-strong);
+  background: color-mix(in srgb, var(--color-app-surface-raised) 88%, transparent);
+}
+
+.mac-nav-pill-active {
+  background: var(--color-app-surface-raised);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), inset 0 1px 0 var(--mac-rim-top);
+}
+
+/* Floating Detached Sidebar Island */
+.mac-sidebar-island {
+  border-radius: var(--radius-container);
+  background: color-mix(in srgb, var(--color-app-sidebar) 84%, transparent);
+  border: 1px solid var(--color-app-border);
+  box-shadow: inset 0 1px 0 var(--mac-rim-top), var(--shadow-island);
+  backdrop-filter: blur(26px) saturate(1.6);
+  -webkit-backdrop-filter: blur(26px) saturate(1.6);
+  overflow: hidden;
+}
+
+.mac-account-card {
+  background: color-mix(in srgb, var(--color-app-surface) 70%, transparent);
+  border: 1px solid var(--color-app-border-subtle);
+  border-radius: 0.8125rem;
+  box-shadow: inset 0 1px 0 var(--mac-rim-pill);
+}
+
+.mac-quick-chip {
+  background: color-mix(in srgb, var(--color-app-surface) 66%, transparent);
+  border: 1px solid var(--color-app-border-subtle);
+  border-radius: 0.6875rem;
+  box-shadow: inset 0 1px 0 var(--mac-rim-pill);
+  transition: background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard);
+}
+
+.mac-quick-chip:hover {
+  background: var(--color-app-surface);
+  border-color: var(--color-app-border);
+}
+
+.mac-quick-chip[aria-current="page"] {
+  background: var(--color-app-selected);
+  border-color: color-mix(in srgb, var(--color-app-accent) 28%, transparent);
+  color: var(--color-app-accent);
+}
+
+/* Floating Main Workspace Stage Island */
+.workspace-content {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-app-border);
+  border-radius: var(--radius-container);
+  background: color-mix(in srgb, var(--color-app-surface) 95%, transparent);
+  box-shadow: inset 0 1px 0 var(--mac-rim-top), var(--shadow-island);
+}
+
+/* Inset Finder-grade File Rows & Gallery Cards */
+.mac-file-row {
+  border-radius: 0.6875rem;
+  border: 1px solid transparent;
+  transition: background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+
+.mac-file-row:hover {
+  background: var(--color-app-hover);
+}
+
+.mac-file-row[data-selected="true"] {
+  background: var(--color-app-selected);
+  border-color: color-mix(in srgb, var(--color-app-accent) 26%, transparent);
+}
+
+.mac-file-card {
+  border-radius: 0.875rem;
+  background: var(--color-app-surface);
+  border: 1px solid var(--color-app-border-subtle);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 4px 12px -4px rgba(0, 0, 0, 0.07);
+  transition: border-color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.mac-file-card:hover {
+  border-color: var(--color-app-border-strong);
+  box-shadow: var(--shadow-raised);
+}
+
+.mac-file-card[data-selected="true"] {
+  background: color-mix(in srgb, var(--color-app-selected) 70%, var(--color-app-surface));
+  border-color: var(--color-app-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-app-accent) 22%, transparent);
+}
+
+/* Segmented Mini Controls */
+.mac-mini-segment {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 0.625rem;
+  background: var(--color-app-surface-sunken);
+  border: 1px solid var(--color-app-border-subtle);
+}
+
+/* Tactile Specular Primary CTA */
+.mac-primary-btn {
+  background-color: var(--color-app-accent);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-app-accent) 88%, #ffffff) 0%, var(--color-app-accent) 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+/* macOS System Settings Grouped Preference Cards */
+.mac-pref-card {
+  border-radius: 0.875rem;
+  background: var(--color-app-surface);
+  border: 1px solid var(--color-app-border-subtle);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+/* iOS 27 Floating Capsule Bottom Navigation */
+.mac-mobile-dock {
+  background: color-mix(in srgb, var(--color-app-sidebar) 88%, transparent);
+  border: 1px solid var(--color-app-border);
+  box-shadow: inset 0 1px 0 var(--mac-rim-top), var(--shadow-island);
+  backdrop-filter: blur(26px) saturate(1.7);
+  -webkit-backdrop-filter: blur(26px) saturate(1.7);
+}
+
+@media (max-width: 767px) {
+  .desktop-workspace-body { padding: 0; gap: 0; }
+  .desktop-shell .mac-sidebar-island,
+  .desktop-shell > aside { display: none; }
+  .desktop-shell .workspace-content { border: 0; border-radius: 0; box-shadow: none; }
 }
 
 @layer base {
@@ -180,38 +382,45 @@ textarea:disabled {
   box-shadow: var(--shadow-raised);
 }
 
-/* Settings share one row, switch and field system on desktop and touch screens. */
+/* Settings share one row, switch and field system on desktop and touch screens (macOS System Settings grouped cards). */
 .settings-group {
-  overflow: hidden;
-  border: 1px solid var(--color-app-border);
-  border-radius: var(--radius-container);
-  background: var(--color-app-surface);
+  min-width: 0;
+  margin-bottom: 1.25rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--color-app-border-subtle);
+  background: color-mix(in srgb, var(--color-app-surface-raised) 88%, var(--color-app-surface));
+  padding: 0 1rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .settings-group > h3 {
-  margin: 0;
-  padding: 1rem 1rem 0.625rem;
-  color: var(--color-app-text-tertiary);
-  font-size: 0.6875rem;
+  margin: 0 -1rem;
+  padding: 0.75rem 1rem 0.5rem;
+  border-bottom: 1px solid var(--color-app-border-subtle);
+  background: color-mix(in srgb, var(--color-app-surface-sunken) 55%, transparent);
+  border-radius: 0.875rem 0.875rem 0 0;
+  color: var(--color-app-text-secondary);
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .settings-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
-  min-height: 4rem;
-  padding: 0.875rem 0;
+  gap: 1.25rem;
+  min-height: 3.75rem;
+  padding: 0.8125rem 0;
   border-bottom: 1px solid var(--color-app-border-subtle);
 }
 
-.settings-group > .settings-row { margin-inline: 1rem; }
+.settings-group > .settings-row { margin-inline: 0; }
 .settings-row:last-child { border-bottom: 0; }
 .settings-row-copy { display: flex; align-items: flex-start; gap: 0.75rem; min-width: 0; }
 .settings-row-icon { display: flex; flex-shrink: 0; margin-top: 0.125rem; color: var(--color-app-text-tertiary); }
-.settings-row-title { color: var(--color-app-text); font-size: 0.8125rem; font-weight: 500; line-height: 1.25rem; overflow-wrap: anywhere; }
+.settings-row-title { color: var(--color-app-text); font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; overflow-wrap: anywhere; }
 .settings-row-description { margin-top: 0.25rem; color: var(--color-app-text-secondary); font-size: 0.75rem; line-height: 1.125rem; overflow-wrap: anywhere; }
 .settings-row-control { flex-shrink: 0; max-width: 45%; }
 .settings-select { min-height: 2.25rem; max-width: 100%; border: 1px solid var(--color-app-border-strong); border-radius: var(--radius-control); background: var(--color-app-surface-raised); padding: 0.375rem 0.625rem; color: var(--color-app-text); font-size: 0.8125rem; }
@@ -271,10 +480,8 @@ select:is(.app-select, .settings-select):focus-visible {
 }
 
 .quiet-toolbar {
-  background: color-mix(in srgb, var(--color-app-surface) 88%, transparent);
+  background: var(--color-app-canvas);
   border-color: var(--color-app-border-subtle);
-  backdrop-filter: blur(18px) saturate(120%);
-  -webkit-backdrop-filter: blur(18px) saturate(120%);
 }
 
 .quiet-control {
@@ -282,10 +489,6 @@ select:is(.app-select, .settings-select):focus-visible {
   transition-property: color, background-color, border-color, box-shadow, filter, opacity;
   transition-duration: var(--motion-fast);
   transition-timing-function: var(--ease-standard);
-}
-
-.quiet-control:hover:not(:disabled) {
-  background: var(--color-app-hover);
 }
 
 .quiet-control.bg-app-accent:hover:not(:disabled) {
@@ -323,68 +526,41 @@ select:is(.app-select, .settings-select):focus-visible {
 }
 
 .quiet-control.sidebar-sync-action {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-app-accent) 14%, transparent),
-    color-mix(in srgb, var(--color-app-accent) 5%, transparent)
-  );
-  border: 1px solid color-mix(in srgb, var(--color-app-accent) 24%, var(--color-app-border));
+  background: var(--color-app-surface);
+  border: 1px solid var(--color-app-border);
 }
 
 .quiet-control.sidebar-sync-action:hover:not(:disabled) {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-app-accent) 21%, transparent),
-    color-mix(in srgb, var(--color-app-accent) 8%, transparent)
-  );
-  border-color: color-mix(in srgb, var(--color-app-accent) 38%, var(--color-app-border));
+  background: var(--color-app-surface-raised);
+  border-color: color-mix(in srgb, var(--color-app-accent) 45%, var(--color-app-border));
 }
 
 .quiet-control.toolbar-upload-action {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-app-accent-hover) 72%, var(--color-app-accent)),
-    var(--color-app-accent)
-  );
-  border-color: color-mix(in srgb, var(--color-app-accent) 76%, var(--color-app-border));
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-app-accent) 20%, transparent);
+  background: var(--color-app-accent);
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
 }
 
 .quiet-control.toolbar-upload-action:hover:not(:disabled) {
-  background: linear-gradient(
-    135deg,
-    var(--color-app-accent-hover),
-    color-mix(in srgb, var(--color-app-accent-hover) 46%, var(--color-app-accent))
-  );
-  border-color: color-mix(in srgb, var(--color-app-accent-hover) 82%, var(--color-app-border));
-  box-shadow: 0 2px 5px color-mix(in srgb, var(--color-app-accent) 24%, transparent);
+  background: var(--color-app-accent-hover);
+  border-color: transparent;
 }
 
 .quiet-control.sidebar-logout-action {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-app-danger) 13%, transparent),
-    color-mix(in srgb, var(--color-app-danger) 4%, transparent)
-  );
-  border: 1px solid color-mix(in srgb, var(--color-app-danger) 22%, var(--color-app-border));
+  background: var(--color-app-surface);
+  border: 1px solid var(--color-app-border);
 }
 
 .quiet-control.sidebar-logout-action:hover:not(:disabled) {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-app-danger) 20%, transparent),
-    color-mix(in srgb, var(--color-app-danger) 7%, transparent)
-  );
-  border-color: color-mix(in srgb, var(--color-app-danger) 36%, var(--color-app-border));
+  background: color-mix(in srgb, var(--color-app-danger) 10%, var(--color-app-surface));
+  border-color: color-mix(in srgb, var(--color-app-danger) 35%, var(--color-app-border));
 }
 
 .quiet-menu {
-  background: color-mix(in srgb, var(--color-app-surface-raised) 94%, transparent);
+  background: var(--color-app-surface-raised);
   border: 1px solid var(--color-app-border);
   border-radius: var(--radius-container);
   box-shadow: var(--shadow-floating);
-  backdrop-filter: blur(20px) saturate(120%);
-  -webkit-backdrop-filter: blur(20px) saturate(120%);
 }
 
 .search-filter-trigger {
@@ -449,43 +625,28 @@ select:is(.app-select, .settings-select):focus-visible {
   text-wrap: balance;
 }
 
-/* Calm onboarding canvas shared by authentication and sponsored gateway. */
+/* Calm architectural canvas shared by authentication and sponsored gateway. */
 .auth-gradient {
-  background:
-    radial-gradient(90% 70% at 50% -10%, color-mix(in srgb, var(--color-app-accent) 14%, transparent), transparent 68%),
-    var(--color-app-canvas);
+  background-color: var(--color-app-canvas);
+  background-image: var(--mac-window-mesh);
 }
 
-:root.light .auth-gradient {
-  background:
-    radial-gradient(90% 70% at 50% -10%, color-mix(in srgb, var(--color-app-accent) 10%, transparent), transparent 68%),
-    var(--color-app-canvas);
-}
-
-/* Glassmorphism Utilities - Dark */
 .glass {
-  background: color-mix(in srgb, var(--color-telegram-glass-bg) 70%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid color-mix(in srgb, var(--color-telegram-glass-border) 8%, transparent);
-}
-
-:root.light .glass {
-  background: color-mix(in srgb, var(--color-telegram-glass-bg) 85%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-telegram-glass-border) 8%, transparent);
-}
-
-/* Auth-specific glass - works on gradient backgrounds in both themes */
-.auth-glass {
-  background: color-mix(in srgb, var(--color-app-surface-raised) 94%, transparent);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background: color-mix(in srgb, var(--color-app-surface) 88%, transparent);
   border: 1px solid var(--color-app-border);
-  box-shadow: var(--shadow-floating);
+  box-shadow: inset 0 1px 0 var(--mac-rim-top), var(--shadow-raised);
+}
+
+.auth-glass {
+  background: color-mix(in srgb, var(--color-app-surface) 92%, transparent);
+  border: 1px solid var(--color-app-border);
+  box-shadow: inset 0 1px 0 var(--mac-rim-top), var(--shadow-island);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
 }
 
 :root.light .auth-glass {
-  background: color-mix(in srgb, var(--color-app-surface-raised) 96%, transparent);
+  background: var(--color-app-surface-raised);
   border-color: var(--color-app-border);
   color: var(--color-app-text);
 }
@@ -534,11 +695,12 @@ select:is(.app-select, .settings-select):focus-visible {
   padding-inline: 2.5rem 0.75rem;
   border: 1px solid var(--color-app-border);
   border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--color-app-surface-sunken) 48%, transparent);
+  background: var(--color-app-surface-sunken);
   color: var(--color-app-text);
   font-size: 0.8125rem;
   line-height: 1.125rem;
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
   transition: border-color var(--motion-fast) var(--ease-standard),
     background-color var(--motion-fast) var(--ease-standard);
 }
@@ -547,9 +709,14 @@ select:is(.app-select, .settings-select):focus-visible {
   color: var(--color-app-text-tertiary);
 }
 
-.auth-input:focus {
-  border-color: color-mix(in srgb, var(--color-app-accent) 65%, var(--color-app-border));
-  background: color-mix(in srgb, var(--color-app-surface-sunken) 62%, transparent);
+.auth-input:hover:not(:disabled) {
+  border-color: var(--color-app-border-strong);
+}
+
+.auth-input:focus-visible {
+  border-color: var(--color-app-accent);
+  outline: 2px solid var(--color-app-accent);
+  outline-offset: 1px;
 }
 
 .auth-input-icon {
@@ -574,16 +741,16 @@ select:is(.app-select, .settings-select):focus-visible {
   padding-inline: 1rem;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  background: linear-gradient(135deg, var(--color-app-accent-hover), var(--color-app-accent));
+  background: var(--color-app-accent);
   color: var(--color-app-accent-contrast);
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.125rem;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-app-accent) 22%, transparent);
+  cursor: pointer;
 }
 
 .auth-primary-action:hover:not(:disabled) {
-  filter: brightness(1.04);
+  background: var(--color-app-accent-hover);
 }
 
 .auth-secondary-action {
@@ -639,31 +806,29 @@ select:is(.app-select, .settings-select):focus-visible {
 }
 
 .viewer-overlay {
-  background: color-mix(in srgb, #050608 90%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--color-viewer-canvas);
+  color: var(--color-viewer-text);
 }
 
 .viewer-panel {
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, #ffffff 10%, transparent);
-  border-radius: var(--radius-container);
-  background: #050608;
-  box-shadow: var(--shadow-floating);
+  border: 0;
+  border-radius: 0;
+  background: var(--color-viewer-canvas);
 }
 
 .viewer-toolbar {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border: 1px solid color-mix(in srgb, #ffffff 11%, transparent);
-  border-radius: var(--radius-container);
-  background: color-mix(in srgb, #101114 78%, transparent);
-  color: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  gap: 0.5rem;
+  padding: 0.375rem;
+  border-radius: var(--radius-control);
+  background: var(--color-viewer-surface);
+  color: var(--color-viewer-muted);
+}
+
+.viewer-overlay :is(button, input, select):focus-visible {
+  outline-color: var(--color-viewer-focus);
 }
 
 .viewer-control,
@@ -687,10 +852,8 @@ select:is(.app-select, .settings-select):focus-visible {
 .viewer-navigation {
   width: 2.5rem;
   height: 2.5rem;
-  border-color: color-mix(in srgb, #ffffff 9%, transparent);
-  background: color-mix(in srgb, #101114 68%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border-color: var(--color-viewer-border);
+  background: var(--color-viewer-surface);
 }
 
 .viewer-control:hover:not(:disabled),
@@ -702,7 +865,7 @@ select:is(.app-select, .settings-select):focus-visible {
 
 /* The player keeps icon controls compact and gives labelled actions their own sizing. */
 .media-viewer-shell {
-  max-height: calc(100dvh - 2rem);
+  max-height: 100dvh;
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -739,11 +902,10 @@ select:is(.app-select, .settings-select):focus-visible {
   width: 100%;
   flex-shrink: 0;
   margin-top: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius-container);
-  background: rgba(16, 17, 20, 0.86);
-  padding: 0.625rem;
-  color: rgba(255, 255, 255, 0.8);
+  border-top: 1px solid var(--color-viewer-border);
+  background: var(--color-viewer-surface);
+  padding: 0.75rem;
+  color: var(--color-viewer-text);
   font-size: var(--text-ui, 0.8125rem);
 }
 
@@ -891,6 +1053,7 @@ select:is(.app-select, .settings-select):focus-visible {
 }
 
 @media (pointer: coarse) {
+  [role="dialog"] button { min-height: 2.75rem; min-width: 2.75rem; }
   .image-viewer-toolbar .viewer-control {
     width: 2.75rem;
     height: 2.75rem;
@@ -898,36 +1061,6 @@ select:is(.app-select, .settings-select):focus-visible {
 
   .image-viewer-toolbar {
     gap: 0.125rem;
-  }
-}
-
-.file-card-container {
-  container-type: inline-size;
-}
-
-@container (max-width: 139px) {
-  .file-card-info {
-    min-height: 2.25rem;
-    padding: 0.5rem;
-  }
-
-  .file-card-metadata {
-    display: none;
-  }
-
-  .file-card-icon {
-    bottom: 2.25rem;
-    padding: 0.5rem;
-  }
-
-  .file-card-icon > svg,
-  .file-card-icon > div {
-    width: 2rem;
-    height: 2rem;
-  }
-
-  .file-card-actions {
-    max-width: calc(100% - 2.5rem);
   }
 }
 
@@ -1008,14 +1141,14 @@ select:is(.app-select, .settings-select):focus-visible {
   background-color: rgba(0, 0, 0, 0.08);
 }
 
-/* File card action buttons - more visible in light mode */
+/* File card action buttons inherit semantic raised-surface contrast in both themes */
 :root.light .file-action-btn {
-  background-color: rgba(0, 0, 0, 0.6) !important;
-  color: white !important;
+  color: var(--color-app-text-secondary);
 }
 
 :root.light .file-action-btn:hover {
-  background-color: var(--color-telegram-primary) !important;
+  background-color: var(--color-app-hover);
+  color: var(--color-app-text);
 }
 
 /* Invert text colors for light mode where needed */
@@ -1085,9 +1218,14 @@ select:is(.app-select, .settings-select):focus-visible {
 .performance-mode :is(.backdrop-blur-sm, .backdrop-blur, .backdrop-blur-md,
   .backdrop-blur-lg, .backdrop-blur-xl, .backdrop-blur-2xl, .backdrop-blur-3xl,
   .glass, .auth-glass, .quiet-toolbar, .quiet-menu, .viewer-overlay,
-  .viewer-toolbar, .viewer-navigation) {
+  .viewer-toolbar, .viewer-navigation, .mac-nav-segment, .mac-omnibar,
+  .mac-chrome-btn, .mac-sidebar-island, .mac-mobile-dock) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+.performance-mode :is(.desktop-shell, .auth-gradient) {
+  background-image: none !important;
 }
 
 /* Kill heavy shadows */

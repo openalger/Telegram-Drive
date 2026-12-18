@@ -93,7 +93,9 @@
     "download_folder_to": "تنزيل المجلد إلى…",
     "upload_folder_picker": "اختيار مجلد للرفع",
     "show_in_folder": "عرض في المجلد",
-    "webdav_settings": "إعدادات WebDAV"
+    "webdav_settings": "إعدادات WebDAV",
+    "actions": "الإجراءات",
+    "default": "الافتراضي"
   },
   "existing_channel_help": {
     "title": "استخدام قناة تيليجرام موجودة",
@@ -514,7 +516,9 @@
     "drop_hint_other": "أفلت لإدراج {{count}} ملف في قائمة الرفع",
     "drop_not_available": "السحب والإفلات غير متاح",
     "drop_browser_help": "استخدم تطبيق سطح المكتب لإفلات الملفات أو افتح مربع حوار الرفع.",
-    "open_upload_dialog": "فتح مربع حوار الرفع"
+    "open_upload_dialog": "فتح مربع حوار الرفع",
+    "select": "تحديد",
+    "deselect": "إلغاء التحديد"
   },
   "archive": {
     "extract": "استخراج",
@@ -1414,7 +1418,8 @@
     "nav_essentials": "الأساسيات",
     "nav_security": "الأمان والخصوصية",
     "nav_connections": "الاتصالات",
-    "nav_support": "الدعم"
+    "nav_support": "الدعم",
+    "select": "تحديد"
   },
   "recovery_copy": {
     "drill_required": "اختبار الاستعادة المطلوب",
@@ -1743,5 +1748,14 @@
     "remove_secondary": "هل تريد حذف هذه الجلسة المحفوظة وقواعد البيانات المحلية والخزنة نهائيًا؟ أنشئ نسخة احتياطية من حزمة الاسترداد أولًا.",
     "remove_primary": "هل تريد إزالة هذه الجلسة المحفوظة؟ ستبقى قواعد البيانات والخزنة على هذا الجهاز.",
     "sign_out": "هل تريد تسجيل الخروج من هذا الحساب؟ ستبقى قواعد البيانات والخزنة على هذا الجهاز."
+  },
+  "navigation": {
+    "library": "المكتبة",
+    "manage_groups": "إدارة المجموعات",
+    "command_palette": "لوحة الأوامر",
+    "application": "التنقل في التطبيق",
+    "more_views": "المزيد من طرق عرض الملفات",
+    "group_color": "لون المجموعة {{color}}",
+    "group_save_failed": "تعذر حفظ المجموعة. حاول مرة أخرى."
   }
 }

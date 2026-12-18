@@ -41,7 +41,7 @@ function getInitialPreference(): ThemePreference {
 
 function resolveTheme(preference: ThemePreference, systemTheme: Theme): Theme {
     if (preference === 'system') return systemTheme;
-    if (preference === 'default') return 'dark';
+    if (preference === 'default') return 'light';
     return preference;
 }
 

@@ -6,7 +6,8 @@ import { lazy, Suspense, useContext, useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { motion } from "framer-motion";
 import { useMotionPolicy } from "../../context/MotionContext";
-import { ShieldCheck, Sun, Moon, ExternalLink, X, Heart } from "lucide-react";
+import { ShieldCheck, Sun, Moon, ExternalLink, Heart, Clock } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogHeader, DialogClose } from '../ui/Dialog';
 import { load } from '@tauri-apps/plugin-store';
 import { useTheme } from '../../context/ThemeContext';
 import { open } from '@tauri-apps/plugin-shell';
@@ -40,6 +41,7 @@ function qrResult(reply: QrReply): QrResult {
 
 const AccountTrigger = lazy(() => import('../desktop/dashboard/AccountTrigger').then(m => ({default: m.AccountTrigger})));
 const OfflineFileRecovery = lazy(() => import('./OfflineFileRecovery'));
+const WindowTitlebar = lazy(() => import('../desktop/dashboard/WindowTitlebar').then(m => ({ default: m.WindowTitlebar })));
 
 function AuthThemeToggle() {
     useTranslation();
@@ -47,7 +49,8 @@ function AuthThemeToggle() {
     return (
         <button
             onClick={toggleTheme}
-            className="quiet-control absolute end-4 top-[calc(1rem+env(safe-area-inset-top,24px))] z-10 flex h-9 w-9 items-center justify-center border border-app-border bg-app-surface-raised text-app-text-secondary shadow-[var(--shadow-raised)] hover:text-app-text"
+            type="button"
+            className="quiet-control flex min-h-11 min-w-11 items-center justify-center text-app-text-secondary hover:bg-app-hover hover:text-app-text"
             title={theme === 'dark' ? i18n.t("common.switch_light") : i18n.t("common.switch_dark")}
             aria-label={theme === 'dark' ? i18n.t("common.switch_light") : i18n.t("common.switch_dark")}
         >
@@ -77,8 +80,8 @@ export function AuthWizard({ onLogin }: { onLogin: () => void }) {
 
     if (isBrowser) {
         return (
-            <div className="auth-gradient flex h-full items-center justify-center p-6 text-center text-app-text">
-              <div className="quiet-raised max-w-md p-6">
+            <div className="flex h-full items-center justify-center bg-app-canvas p-6 text-center text-app-text">
+              <div className="max-w-md p-6">
                 <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-container bg-app-danger/10">
                     <ShieldCheck className="h-6 w-6 text-app-danger" />
                 </div>
@@ -473,180 +476,177 @@ export function AuthWizard({ onLogin }: { onLogin: () => void }) {
         }
     })();
 
+    const signingIn = step !== 'setup';
+    const stageTitle = step === 'setup' ? t('auth.getting_started') : step === 'phone' ? t('auth.sign_in') : step === 'code' ? t('auth.telegram_code') : t('auth.cloud_password');
+
     return (
-        <div className="auth-gradient relative flex h-full w-full items-center justify-center overflow-y-auto p-4 pt-[calc(1rem+env(safe-area-inset-top,24px))] text-app-text sm:p-6">
-            <AuthThemeToggle />
-            {!!profiles?.profiles.length && (
-              <div className="absolute start-4 top-4 z-10 max-w-[65%]">
-                <Suspense fallback={null}><AccountTrigger onLogout={signOut} /></Suspense>
-              </div>
-            )}
-
-            <motion.div
-                data-ui-motion
-                initial={reducedMotion ? false : { opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={transition(160)}
-                className="auth-glass my-auto w-full max-w-[26rem] rounded-overlay p-5 sm:p-6"
-            >
-                <div className="mb-6 text-center">
-                    <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center">
-                        <img src="/logo.svg" alt={i18n.t('common.app_title')} className="w-full h-full" />
+        <div className="auth-gradient flex h-full w-full flex-col overflow-y-auto text-app-text">
+            {!isMobile ? (
+                <Suspense fallback={null}>
+                    <WindowTitlebar mode="auth" />
+                </Suspense>
+            ) : (
+                <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-app-border-subtle bg-app-surface/85 px-4 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl sm:px-6">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                        <img src="/logo.svg" alt="" aria-hidden="true" className="h-7 w-7 shrink-0" />
+                        <span className="truncate text-sm font-semibold">{t('common.app_title')}</span>
                     </div>
-                    <h1 className="text-app-title font-semibold tracking-[-0.01em] text-app-text">{i18n.t("common.app_title")}</h1>
-                    <p className="mt-1 text-metadata text-app-text-secondary">{i18n.t("auth.tagline")}</p>
-                </div>
-
-                <>
-                    {floodWait ? (
-                        <motion.div
-                            key="flood"
-                            data-ui-motion
-                            initial={reducedMotion ? false : { opacity: 0 }}
-                            transition={transition(120)}
-                            animate={{ opacity: 1 }}
-                            className="space-y-5 text-center"
-                        >
-                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-container bg-app-danger/10">
-                                <span className="text-xl">⏳</span>
-                            </div>
-                            <div>
-                                <h2 className="text-app-title font-semibold text-app-text">{i18n.t("auth.too_many_requests")}</h2>
-                                <p className="mt-2 text-ui text-app-text-secondary">{i18n.t("auth.flood_wait_msg")}</p>
-                                <p className="text-ui text-app-text-secondary">{i18n.t("auth.please_wait")}</p>
-                            </div>
-
-                            <div className="flex items-center justify-center font-mono text-3xl font-semibold tabular-nums text-app-accent">
-                                {Math.floor(floodWait / 60)}:{(floodWait % 60).toString().padStart(2, '0')}
-                            </div>
-
-                            <p className="mt-4 text-metadata text-app-danger">
-                                {i18n.t("auth.timer_reset_warning")}
-                            </p>
-                        </motion.div>
-                    ) : (
+                    <div className="flex min-w-0 items-center gap-1">
+                        {!!profiles?.profiles.length && <Suspense fallback={null}><AccountTrigger onLogout={signOut} /></Suspense>}
+                        <AuthThemeToggle />
+                    </div>
+                </header>
+            )}
+            <div className="mx-auto my-auto w-full max-w-[468px] px-4 py-8 sm:px-6 sm:py-10">
+                <div className="auth-glass flex flex-col rounded-[20px] p-6 sm:p-8">
+                    {!isMobile && !!profiles?.profiles.length && (
+                        <div className="mb-4 flex justify-end">
+                            <Suspense fallback={null}><AccountTrigger onLogout={signOut} /></Suspense>
+                        </div>
+                    )}
+                    <div>
+                        <ol className="mb-8 grid grid-cols-2 gap-4 text-xs" aria-label={t('drive_intro.progress_label')}>
+                            {[t('auth.getting_started'), t('auth.sign_in')].map((label, index) => (
+                                <li key={label} aria-current={Number(signingIn) === index ? 'step' : undefined} className={`flex min-w-0 items-center gap-2 border-t-2 pt-3 ${Number(signingIn) >= index ? 'border-app-accent text-app-text' : 'border-app-border text-app-text-secondary'}`}>
+                                    <span className="shrink-0 font-mono">{index + 1}</span><span>{label}</span>
+                                </li>
+                            ))}
+                        </ol>
+                        <h1 className="mb-6 break-words text-2xl font-semibold tracking-tight">{stageTitle}</h1>
                         <>
-                            {step === "setup" && (
-                                <AuthSetupStep
-                                    apiId={apiId}
-                                    apiHash={apiHash}
-                                    isMobile={isMobile}
-                                    onApiIdChange={setApiId}
-                                    onApiHashChange={setApiHash}
-                                    onSubmit={handleSetupSubmit}
-                                    onShowHelp={() => setShowHelp(true)}
-                                    onDevLogin={onLogin}
-                                />
-                            )}
-                            {step === "phone" && (
-                                <AuthMethodStep
-                                    isMobile={isMobile}
-                                    loginMethod={loginMethod}
-                                    loading={loading}
-                                    phone={phone}
-                                    qrUrl={qrUrl}
-                                    qrPolling={qrPolling}
-                                    onPhoneChange={setPhone}
-                                    onSelectPhone={() => { leaveQr(); setLoginMethod("phone"); setError(null); }}
-                                    onSelectQr={() => { setLoginMethod("qr"); setError(null); void handleQrLogin(); }}
-                                    onPhoneSubmit={handlePhoneSubmit}
-                                    onQrLogin={() => { void handleQrLogin(); }}
-                                    onBack={() => { leaveQr(); setStep("setup"); }}
-                                />
-                            )}
-                            {step === "code" && (
-                                <AuthCodeStep
-                                    codeDelivery={codeDelivery}
-                                    deliveryMessage={deliveryMessage}
-                                    code={code}
-                                    loading={loading}
-                                    resendWait={resendWait}
-                                    isMobile={isMobile}
-                                    onCodeChange={setCode}
-                                    onSubmit={handleCodeSubmit}
-                                    onOpenFragment={() => { void handleOpenFragment(); }}
-                                    onResend={() => { void handleResendCode(); }}
-                                    onUseQr={handleUseQrInstead}
-                                    onChangePhone={() => { void handleChangePhone(); }}
-                                />
-                            )}
-                            {step === "password" && (
-                                <AuthPasswordStep
-                                    password={password}
-                                    hint={passwordHint}
-                                    loading={loading}
-                                    onPasswordChange={setPassword}
-                                    onSubmit={handlePasswordSubmit}
-                                    onBack={() => {
-                                        // The login code was consumed when Telegram asked for the
-                                        // password, so going back restarts from the sign-in method.
-                                        setPassword("");
-                                        void handleChangePhone();
-                                    }}
-                                />
+                            {floodWait ? (
+                                <motion.div
+                                    key="flood"
+                                    data-ui-motion
+                                    initial={reducedMotion ? false : { opacity: 0 }}
+                                    transition={transition(120)}
+                                    animate={{ opacity: 1 }}
+                                    className="space-y-5 py-4 text-center"
+                                >
+                                    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-container border border-app-danger/25 bg-app-danger/10 text-app-danger">
+                                        <Clock className="h-5 w-5" aria-hidden="true" />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-app-title font-semibold text-app-text">{i18n.t("auth.too_many_requests")}</h2>
+                                        <p className="mt-2 text-ui text-app-text-secondary">{i18n.t("auth.flood_wait_msg")}</p>
+                                        <p className="text-ui text-app-text-secondary">{i18n.t("auth.please_wait")}</p>
+                                    </div>
+
+                                    <div className="flex items-center justify-center font-mono text-3xl font-semibold tabular-nums text-app-accent">
+                                        {Math.floor(floodWait / 60)}:{(floodWait % 60).toString().padStart(2, '0')}
+                                    </div>
+
+                                    <p className="mt-4 text-metadata text-app-danger">
+                                        {i18n.t("auth.timer_reset_warning")}
+                                    </p>
+                                </motion.div>
+                            ) : (
+                                <>
+                                    {step === "setup" && (
+                                        <AuthSetupStep
+                                            apiId={apiId}
+                                            apiHash={apiHash}
+                                            isMobile={isMobile}
+                                            onApiIdChange={setApiId}
+                                            onApiHashChange={setApiHash}
+                                            onSubmit={handleSetupSubmit}
+                                            onShowHelp={() => setShowHelp(true)}
+                                            onDevLogin={onLogin}
+                                        />
+                                    )}
+                                    {step === "phone" && (
+                                        <AuthMethodStep
+                                            isMobile={isMobile}
+                                            loginMethod={loginMethod}
+                                            loading={loading}
+                                            phone={phone}
+                                            qrUrl={qrUrl}
+                                            qrPolling={qrPolling}
+                                            onPhoneChange={setPhone}
+                                            onSelectPhone={() => { leaveQr(); setLoginMethod("phone"); setError(null); }}
+                                            onSelectQr={() => { setLoginMethod("qr"); setError(null); void handleQrLogin(); }}
+                                            onPhoneSubmit={handlePhoneSubmit}
+                                            onQrLogin={() => { void handleQrLogin(); }}
+                                            onBack={() => { leaveQr(); setStep("setup"); }}
+                                        />
+                                    )}
+                                    {step === "code" && (
+                                        <AuthCodeStep
+                                            codeDelivery={codeDelivery}
+                                            deliveryMessage={deliveryMessage}
+                                            code={code}
+                                            loading={loading}
+                                            resendWait={resendWait}
+                                            isMobile={isMobile}
+                                            onCodeChange={setCode}
+                                            onSubmit={handleCodeSubmit}
+                                            onOpenFragment={() => { void handleOpenFragment(); }}
+                                            onResend={() => { void handleResendCode(); }}
+                                            onUseQr={handleUseQrInstead}
+                                            onChangePhone={() => { void handleChangePhone(); }}
+                                        />
+                                    )}
+                                    {step === "password" && (
+                                        <AuthPasswordStep
+                                            password={password}
+                                            hint={passwordHint}
+                                            loading={loading}
+                                            onPasswordChange={setPassword}
+                                            onSubmit={handlePasswordSubmit}
+                                            onBack={() => {
+                                                // The login code was consumed when Telegram asked for the
+                                                // password, so going back restarts from the sign-in method.
+                                                setPassword("");
+                                                void handleChangePhone();
+                                            }}
+                                        />
+                                    )}
+                                </>
                             )}
                         </>
-                    )}
-                </>
 
-                {error && (
-                    <motion.div
-                        data-ui-motion
-                        initial={reducedMotion ? false : { opacity: 0, y: 10 }}
-                        transition={transition(120)}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="mt-5 flex items-start gap-2 rounded-control border border-app-danger/20 bg-app-danger/10 p-3"
-                    >
-                        <div className="w-1.5 h-1.5 rounded-full bg-red-500 mt-2 shrink-0" />
-                        <p className="text-ui leading-snug text-app-danger">{error}</p>
-                    </motion.div>
-                )}
+                        {error && (
+                            <motion.div
+                                data-ui-motion
+                                initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+                                transition={transition(120)}
+                                animate={{ opacity: 1, y: 0 }}
+                                role="alert"
+                                className="mt-4 flex items-start gap-2.5 rounded-control border border-app-danger/30 bg-app-danger/10 p-3"
+                            >
+                                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-app-danger" aria-hidden="true" />
+                                <p className="text-ui leading-snug text-app-danger">{error}</p>
+                            </motion.div>
+                        )}
+                    </div>
 
-                <div className="mt-6 border-t border-app-border-subtle pt-3 text-center">
-                    <button type="button" className="quiet-control auth-secondary-action mx-auto px-2" onClick={() => setShowRecovery(true)}>{t('common.offline_files')}</button>
-                    {showRecovery && <Suspense fallback={null}><OfflineFileRecovery onClose={() => setShowRecovery(false)} /></Suspense>}
-                    <button
-                        onClick={() => setShowDonate(true)}
-                        className="quiet-control auth-secondary-action mx-auto px-2"
-                    >
-                        <Heart className="w-3.5 h-3.5 text-red-500/80" />
-                        {i18n.t("auth.donate")}
-                    </button>
-                </div>
-            </motion.div>
-
-
-            <>
-                {showHelp && (
-                    <motion.div
-                        data-ui-motion
-                        initial={reducedMotion ? false : { opacity: 0 }}
-                        transition={transition(120)}
-                        animate={{ opacity: 1 }}
-                        className="fixed inset-0 z-50 flex items-center justify-center bg-app-overlay p-4 backdrop-blur-sm"
-                        onClick={() => setShowHelp(false)}
-                    >
-                        <motion.div
-                            data-ui-motion
-                            initial={reducedMotion ? false : { scale: 0.95, opacity: 0 }}
-                            transition={transition(160)}
-                            animate={{ scale: 1, opacity: 1 }}
-                            className="quiet-raised max-h-[80vh] w-full max-w-lg overflow-y-auto p-5 sm:p-6"
-                            onClick={(e) => e.stopPropagation()}
+                    <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-app-border pt-4">
+                        <button type="button" className="quiet-control auth-secondary-action min-h-11" onClick={() => setShowHelp(true)}>{t('drive_intro.help')}</button>
+                        <button type="button" className="quiet-control auth-secondary-action min-h-11" onClick={() => void open('https://github.com/caamer20/Telegram-Drive/blob/main/PRIVACY.md').catch(() => toast.error(t('common.operation_failed')))}>{t('auth_copy.privacy')}</button>
+                        <button type="button" className="quiet-control auth-secondary-action px-2.5" onClick={() => setShowRecovery(true)}>
+                            {t('common.offline_files')}
+                        </button>
+                        {showRecovery && <Suspense fallback={null}><OfflineFileRecovery onClose={() => setShowRecovery(false)} /></Suspense>}
+                        <button
+                            type="button"
+                            onClick={() => setShowDonate(true)}
+                            className="quiet-control auth-secondary-action px-2.5"
                         >
-                            <div className="mb-5 flex items-center justify-between">
-                                <h2 className="text-app-title font-semibold text-app-text">{i18n.t("auth.getting_started")}</h2>
-                                <button onClick={() => setShowHelp(false)} className="quiet-control flex h-8 w-8 items-center justify-center text-app-text-secondary hover:text-app-text" aria-label={i18n.t("auth.close_help")}>
-                                    <X className="h-4 w-4" />
-                                </button>
-                            </div>
+                            <Heart className="h-3.5 w-3.5 text-app-danger" aria-hidden="true" />
+                            {i18n.t("auth.donate")}
+                        </button>
+                    </div>
+                </div>
+            </div>
 
-                            <div className="space-y-5 text-app-text">
-                                <div className="rounded-control border border-app-accent/20 bg-app-selected p-3">
-                                    <p className="text-ui leading-relaxed text-app-text-secondary">
-                                        {t('auth_copy.help_intro')}
-                                    </p>
-                                </div>
+            <Dialog open={showHelp} onOpenChange={setShowHelp}>
+                <DialogContent showCloseButton={false} className="max-h-[85dvh] max-w-lg overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle>{t('auth.getting_started')}</DialogTitle>
+                        <DialogDescription>{t('auth_copy.help_intro')}</DialogDescription>
+                    </DialogHeader>
+
+                            <div className="space-y-5 p-6 text-app-text">
 
                                 <div className="space-y-2">
                                     <h3 className="flex items-center gap-2 text-ui font-semibold">
@@ -696,42 +696,14 @@ export function AuthWizard({ onLogin }: { onLogin: () => void }) {
                                     {t('auth_copy.open_portal')}
                                 </button>
                             </div>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </>
+                    <DialogClose asChild><button type="button" aria-label={t('auth.close_help')} className="quiet-control mx-6 mb-6 min-h-11 border border-app-border text-sm">{t('common.close')}</button></DialogClose>
+                </DialogContent>
+            </Dialog>
+            <Dialog open={showDonate} onOpenChange={setShowDonate}>
+                <DialogContent showCloseButton={false} className="max-w-sm">
+                    <DialogHeader><DialogTitle>{t('supporter_license.auth_title')}</DialogTitle><DialogDescription>{t('supporter_license.auth_description')}</DialogDescription></DialogHeader>
 
-            <>
-                {showDonate && (
-                    <motion.div
-                        data-ui-motion
-                        initial={reducedMotion ? false : { opacity: 0 }}
-                        transition={transition(120)}
-                        animate={{ opacity: 1 }}
-                        className="fixed inset-0 z-50 flex items-center justify-center bg-app-overlay p-4 backdrop-blur-sm"
-                        onClick={() => setShowDonate(false)}
-                    >
-                        <motion.div
-                            data-ui-motion
-                            initial={reducedMotion ? false : { scale: 0.95, opacity: 0 }}
-                            transition={transition(160)}
-                            animate={{ scale: 1, opacity: 1 }}
-                            className="quiet-raised w-full max-w-sm p-5"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <div className="relative mb-5 flex items-center justify-center">
-                                <h2 className="text-center text-app-title font-semibold text-app-text">
-                                    {t('supporter_license.auth_title')}
-                                </h2>
-                                <button onClick={() => setShowDonate(false)} className="quiet-control absolute end-0 flex h-8 w-8 items-center justify-center text-app-text-secondary hover:text-app-text" aria-label={t('supporter_license.auth_close')}>
-                                    <X className="h-4 w-4" />
-                                </button>
-                            </div>
-
-                            <div className="space-y-4 text-center">
-                                <p className="mb-5 text-ui leading-relaxed text-app-text-secondary">
-                                    {t('supporter_license.auth_description')}
-                                </p>
+                            <div className="space-y-4 p-5 text-center">
 
                                 <div className="space-y-4">
                                     <a href="#" onClick={(e) => { e.preventDefault(); open('https://link.trustwallet.com/send?address=ltc1q6wkr5ac4u0pxx4hx7xgwn0gsaku25ws0df73rp&asset=c2'); }} className="block hover:opacity-80 transition-opacity">
@@ -744,11 +716,9 @@ export function AuthWizard({ onLogin }: { onLogin: () => void }) {
                                     <p className="text-metadata leading-5 text-app-text-tertiary">{t('supporter_license.auth_crypto_note')}</p>
                                 </div>
                             </div>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </>
-
+                    <DialogClose asChild><button type="button" aria-label={t('supporter_license.auth_close')} className="quiet-control mx-6 mb-6 min-h-11 border border-app-border text-sm">{t('common.close')}</button></DialogClose>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

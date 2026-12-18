@@ -3,7 +3,7 @@ import { Plus, HardDrive, Folder } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { TelegramFolder } from '../../../types';
 import { useRef, useState } from 'react';
-import { useModalFocus } from '../../../hooks/useModalFocus';
+import { Dialog, DialogContent, DialogTitle } from '../../ui/Dialog';
 
 interface MoveToFolderModalProps {
     folders: TelegramFolder[];
@@ -18,16 +18,16 @@ export function MoveToFolderModal({ folders, onClose, onSelect, activeFolderId, 
     const { t } = useTranslation();
     const [copy, setCopy] = useState(false);
     const panelRef = useRef<HTMLDivElement>(null);
-    useModalFocus(panelRef, onClose);
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-app-overlay p-4 backdrop-blur-sm" onClick={onClose}>
-            <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="move-to-folder-title" tabIndex={-1} className="quiet-raised flex max-h-[80vh] w-80 flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
-                <div className="p-4 border-b border-telegram-border flex justify-between items-center">
-                    <h3 id="move-to-folder-title" className="text-telegram-text font-medium truncate max-w-[220px]">
+        <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+            <DialogContent asChild showCloseButton={false}>
+            <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="move-to-folder-title" tabIndex={-1} className="quiet-raised ui-enter flex max-h-[80vh] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center justify-between border-b border-app-border-subtle bg-app-sidebar px-5 py-3.5">
+                    <DialogTitle id="move-to-folder-title" className="max-w-[260px] truncate text-base font-semibold text-app-text">
                         {copy ? t('settings.dedup_copy') : fileName ? t('files.move_file_to_folder', { name: sanitizeDisplayName(fileName) }) : t('files.move_to_folder')}
-                    </h3>
-                    <button type="button" onClick={onClose} aria-label={t('common.close')} className="text-telegram-subtext hover:text-telegram-text"><Plus className="w-5 h-5 rotate-45" /></button>
+                    </DialogTitle>
+                    <button type="button" onClick={onClose} aria-label={t('common.close')} className="quiet-control flex h-8 w-8 cursor-pointer items-center justify-center text-app-text-secondary hover:text-app-text"><Plus className="h-4 w-4 rotate-45" /></button>
                 </div>
                 {canCopy && (
                     <div className="flex gap-2 p-2">
@@ -72,6 +72,7 @@ export function MoveToFolderModal({ folders, onClose, onSelect, activeFolderId, 
                     )}
                 </div>
             </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     )
 }

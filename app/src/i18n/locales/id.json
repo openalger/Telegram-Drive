@@ -93,7 +93,9 @@
     "download_folder_to": "Unduh folder ke…",
     "upload_folder_picker": "Pilih folder untuk diunggah",
     "show_in_folder": "Tampilkan dalam folder",
-    "webdav_settings": "Pengaturan WebDAV"
+    "webdav_settings": "Pengaturan WebDAV",
+    "actions": "Tindakan",
+    "default": "Bawaan"
   },
   "existing_channel_help": {
     "title": "Gunakan kanal Telegram yang sudah ada",
@@ -506,7 +508,9 @@
     "drop_hint_other": "Lepaskan untuk mengantrekan {{count}} file",
     "drop_not_available": "Seret dan lepas tidak tersedia",
     "drop_browser_help": "Gunakan aplikasi desktop untuk melepas file atau buka dialog unggah.",
-    "open_upload_dialog": "Buka dialog unggah"
+    "open_upload_dialog": "Buka dialog unggah",
+    "select": "Pilih",
+    "deselect": "Batalkan pilihan"
   },
   "archive": {
     "extract": "Ekstrak",
@@ -1386,7 +1390,8 @@
     "nav_essentials": "Dasar",
     "nav_security": "Keamanan dan privasi",
     "nav_connections": "Koneksi",
-    "nav_support": "Dukungan"
+    "nav_support": "Dukungan",
+    "select": "Pilih"
   },
   "recovery_copy": {
     "drill_required": "Uji pemulihan wajib",
@@ -1715,5 +1720,14 @@
     "remove_secondary": "Hapus permanen sesi tersimpan ini, basis data lokal, dan brankas? Cadangkan paket pemulihan terlebih dahulu.",
     "remove_primary": "Hapus sesi tersimpan ini? Basis data dan brankas tetap ada di perangkat ini.",
     "sign_out": "Keluar dari akun ini? Basis data dan brankas tetap ada di perangkat ini."
+  },
+  "navigation": {
+    "library": "Pustaka",
+    "manage_groups": "Kelola grup",
+    "command_palette": "Palet perintah",
+    "application": "Navigasi aplikasi",
+    "more_views": "Tampilan file lainnya",
+    "group_color": "Warna grup {{color}}",
+    "group_save_failed": "Grup tidak dapat disimpan. Coba lagi."
   }
 }
