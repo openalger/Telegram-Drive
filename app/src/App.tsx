@@ -11,6 +11,7 @@ import { usePlatform } from "./hooks/usePlatform";
 import "./App.css";
 
 const DesktopDashboard = React.lazy(() => import("./components/desktop/DesktopDashboard").then(m => ({ default: m.Dashboard })));
+const PreviewWindow = React.lazy(() => import("./components/desktop/PreviewWindow").then(m => ({ default: m.PreviewWindow })));
 const MobileDashboard = React.lazy(() => import("./components/mobile/MobileDashboard"));
 const AuthWizard = React.lazy(() => import("./components/shared/AuthWizard").then(m => ({ default: m.AuthWizard })));
 const AdGateway = React.lazy(() => import("./components/shared/AdGateway").then(m => ({ default: m.AdGateway })));
@@ -319,19 +320,21 @@ function AppContent() {
 
 
 function App() {
-  const showDesignGallery = Boolean(
-    DesignGallery && typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('design-gallery')
-  );
-  const showAccessibilityFixture = Boolean(
-    AccessibilityFixtures && typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('a11y-fixture')
-  );
+  const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const isPreviewWindow = searchParams?.get('window') === 'preview';
+  const showDesignGallery = Boolean(DesignGallery && searchParams?.has('design-gallery'));
+  const showAccessibilityFixture = Boolean(AccessibilityFixtures && searchParams?.has('a11y-fixture'));
 
   return (
     <AppProviders>
-      {AccessibilityAudit && (
+      {AccessibilityAudit && !isPreviewWindow && (
         <Suspense fallback={null}><AccessibilityAudit /></Suspense>
       )}
-      {showAccessibilityFixture && AccessibilityFixtures ? (
+      {isPreviewWindow ? (
+        <Suspense fallback={<div className="h-screen w-screen bg-[#090a0f]" />}>
+          <PreviewWindow />
+        </Suspense>
+      ) : showAccessibilityFixture && AccessibilityFixtures ? (
         <Suspense fallback={<div className="h-screen bg-app-canvas" />}>
           <AccessibilityFixtures />
         </Suspense>

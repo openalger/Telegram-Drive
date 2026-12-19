@@ -463,12 +463,36 @@ export function PreviewModal({
     }, [onClose, onNext, onPrev, imagePreview, zoomImageTo, fitImage, showActualImageSize, panImageBy]);
 
     return (
-        <div ref={viewerRef} role="dialog" aria-modal="true" aria-label={sanitizeDisplayName(file.name)} className="viewer-overlay fixed inset-0 z-[200] flex items-center justify-center px-4 py-16" onClick={onClose}>
-            <div className="relative flex h-full w-full flex-col items-center justify-center" onClick={(event) => event.stopPropagation()}>
+        <div ref={viewerRef} role="dialog" aria-modal="true" aria-label={sanitizeDisplayName(file.name)} className="fixed inset-0 z-[200] flex flex-col bg-[#090a0f]" onClick={onClose}>
+            <header
+                data-tauri-drag-region="true"
+                className={`z-30 flex h-12 w-full shrink-0 select-none items-center gap-3 border-b border-white/10 bg-[#11131a]/92 px-4 backdrop-blur-md ${document.documentElement.dataset.osChrome === 'macos' ? 'pl-[78px]' : ''}`}
+                onClick={(event) => event.stopPropagation()}
+            >
+                <div className="flex min-w-0 flex-1 items-center gap-2.5" data-tauri-drag-region="true">
+                    <span className="min-w-0 truncate text-[13px] font-semibold text-white/95" data-tauri-drag-region="true">
+                        <bdi dir="auto">{sanitizeDisplayName(file.name)}</bdi>
+                    </span>
+                    {typeof currentIndex === 'number' && typeof totalItems === 'number' && totalItems > 0 && (
+                        <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-white/70">
+                            {currentIndex + 1} / {totalItems}
+                        </span>
+                    )}
+                </div>
+                <button
+                    onClick={onClose}
+                    className="viewer-control"
+                    title={i18n.t("common.close")}
+                    aria-label={i18n.t('viewer.close_preview')}
+                >
+                    <X className="h-4 w-4" />
+                </button>
+            </header>
+            <div className="relative flex min-h-0 flex-1 w-full flex-col items-center justify-center p-4" onClick={(event) => event.stopPropagation()}>
                 <button
                     onClick={onPrev}
                     disabled={!onPrev}
-                    className="viewer-navigation absolute start-2 top-1/2 z-20 -translate-y-1/2 disabled:pointer-events-none disabled:opacity-0"
+                    className="viewer-navigation absolute start-3 top-1/2 z-20 -translate-y-1/2 disabled:pointer-events-none disabled:opacity-0"
                     title={i18n.t('viewer.previous_shortcut')}
                     aria-label={i18n.t('viewer.previous_file')}
                 >
@@ -478,20 +502,11 @@ export function PreviewModal({
                 <button
                     onClick={onNext}
                     disabled={!onNext}
-                    className="viewer-navigation absolute end-2 top-1/2 z-20 -translate-y-1/2 disabled:pointer-events-none disabled:opacity-0"
+                    className="viewer-navigation absolute end-3 top-1/2 z-20 -translate-y-1/2 disabled:pointer-events-none disabled:opacity-0"
                     title={i18n.t('viewer.next_shortcut')}
                     aria-label={i18n.t('viewer.next_file')}
                 >
                     <ChevronRight className="h-5 w-5 rtl:rotate-180" />
-                </button>
-
-                <button
-                    onClick={onClose}
-                    className="viewer-control fixed end-4 top-4 z-20 border border-viewer-border bg-viewer-surface"
-                    title={i18n.t("common.close")}
-                    aria-label={i18n.t('viewer.close_preview')}
-                >
-                    <X className="h-4 w-4" />
                 </button>
 
                 {error && (

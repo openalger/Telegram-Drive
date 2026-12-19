@@ -159,6 +159,7 @@ fn generate_stream_token() -> String {
 /// Holds the Actix-web server stop handle so we can shut it down
 /// from the RunEvent::Exit handler for graceful Ctrl+C termination.
 pub struct ActixServerHandle(pub Arc<std::sync::Mutex<Option<actix_web::dev::ServerHandle>>>);
+struct PreviewWindowPayload(std::sync::Mutex<Option<String>>);
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 struct AdServerHandle(Arc<server_lifecycle::LocalServerLifecycle>);
 
@@ -492,6 +493,53 @@ pub async fn restart_webdav_server(app: &tauri::AppHandle) -> Result<(), String>
 #[cfg(any(target_os = "android", target_os = "ios"))]
 pub async fn restart_webdav_server(_app: &tauri::AppHandle) -> Result<(), String> {
     log::info!("WebDAV hosting is disabled on mobile platforms.");
+    Ok(())
+}
+
+#[tauri::command]
+fn cmd_get_preview_payload(state: tauri::State<'_, PreviewWindowPayload>) -> Option<String> {
+    state.0.lock().ok().and_then(|guard| guard.clone())
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+async fn cmd_open_preview_window(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, PreviewWindowPayload>,
+    payload: String,
+    title: String,
+) -> Result<(), String> {
+    if let Ok(mut guard) = state.0.lock() {
+        *guard = Some(payload.clone());
+    }
+    if let Some(existing) = app.get_webview_window("preview") {
+        let _ = existing.set_title(&title);
+        let _ = existing.emit("preview-window:update", payload);
+        let _ = existing.unminimize();
+        let _ = existing.show();
+        let _ = existing.set_focus();
+        return Ok(());
+    }
+    let builder = tauri::WebviewWindowBuilder::new(
+        &app,
+        "preview",
+        tauri::WebviewUrl::App("index.html?window=preview".into()),
+    )
+    .title(&title)
+    .inner_size(1120.0, 740.0)
+    .min_inner_size(640.0, 440.0)
+    .center()
+    .resizable(true);
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true);
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    let builder = builder.decorations(false);
+    let win = builder
+        .build()
+        .map_err(|e| format!("Failed to open preview window: {e}"))?;
+    let _ = win.set_focus();
     Ok(())
 }
 
@@ -1222,6 +1270,7 @@ pub fn run() {
                 let ad_lifecycle = server_lifecycle::LocalServerLifecycle::new();
                 let generation = ad_lifecycle.request_restart();
                 app.manage(AdServerHandle(ad_lifecycle.clone()));
+                app.manage(PreviewWindowPayload(std::sync::Mutex::new(None)));
                 if let Some(listener) = ad_listener {
                     let ad_app = app.handle().clone();
                     tauri::async_runtime::spawn(async move {
@@ -1501,6 +1550,9 @@ pub fn run() {
             commands::initiate_upload,
             commands::cmd_upload_from_url,
             cmd_open_file_externally,
+            cmd_get_preview_payload,
+            #[cfg(desktop)]
+            cmd_open_preview_window,
             cmd_open_android_stream_player,
             upload_service::cmd_start_foreground_service,
             upload_service::cmd_stop_foreground_service,

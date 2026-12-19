@@ -220,48 +220,76 @@ function NativeMediaPlayer({
     }, [containerRef, onNext, onPrev, toggleFullscreen]);
 
     return (
-        <div className={`viewer-overlay fixed inset-0 z-[200] ${isFullscreen ? 'p-0' : 'flex items-center justify-center'}`} onClick={onClose}>
-            <div ref={containerRef} role="dialog" aria-modal="true" aria-label={sanitizeDisplayName(file.name)} tabIndex={-1} className={`relative ${isFullscreen ? 'w-full h-full' : 'media-viewer-shell flex h-full w-full flex-col items-center'}`} onClick={e => e.stopPropagation()}>
-                <div className={`viewer-toolbar z-30 ${isFullscreen ? 'absolute end-4 top-4' : 'relative w-full shrink-0 justify-end rounded-none border-b border-viewer-border px-4 py-3'}`}>
-                    {!isFullscreen && <span className="me-auto min-w-0 truncate text-sm font-medium text-viewer-text"><bdi dir="auto">{sanitizeDisplayName(file.name)}</bdi></span>}
-                    <button
-                        onClick={toggleFullscreen}
-                        className="viewer-control"
-                        title={isFullscreen ? i18n.t('viewer.exit_fullscreen_shortcut') : i18n.t('viewer.fullscreen_shortcut')}
-                        aria-label={isFullscreen ? i18n.t("workspace.exit_fullscreen") : i18n.t('viewer.enter_fullscreen')}
-                    >
-                        {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
-                    </button>
-                    <button
-                        ref={closeRef}
-                        data-modal-autofocus
-                        onClick={onClose}
-                        className="viewer-control"
-                        title={i18n.t('viewer.close_shortcut')}
-                        aria-label={i18n.t('viewer.close_player')}
-                    >
-                        <X className="w-5 h-5" />
-                    </button>
-                </div>
-                <button
-                    onClick={onPrev}
-                    className={`viewer-navigation absolute start-2 top-1/2 z-10 -translate-y-1/2 ${isFullscreen ? 'start-4' : ''}`}
-                    title={i18n.t('viewer.previous_shortcut')}
-                    aria-label={i18n.t('viewer.previous_file')}
+        <div className="fixed inset-0 z-[200] flex flex-col bg-[#090a0f]" onClick={onClose}>
+            <div ref={containerRef} role="dialog" aria-modal="true" aria-label={sanitizeDisplayName(file.name)} tabIndex={-1} className="relative flex h-full w-full flex-col overflow-hidden bg-[#090a0f]" onClick={e => e.stopPropagation()}>
+                <header
+                    data-tauri-drag-region={!isFullscreen ? 'true' : undefined}
+                    className={`z-30 flex items-center gap-3 select-none ${
+                        isFullscreen
+                            ? 'absolute end-4 top-4 rounded-xl bg-black/60 p-1.5 backdrop-blur-md'
+                            : `h-12 w-full shrink-0 border-b border-white/10 bg-[#11131a]/92 px-4 backdrop-blur-md ${document.documentElement.dataset.osChrome === 'macos' ? 'pl-[78px]' : ''}`
+                    }`}
                 >
-                    <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
-                </button>
+                    {!isFullscreen && (
+                        <div className="flex min-w-0 flex-1 items-center gap-2.5" data-tauri-drag-region="true">
+                            <span className="min-w-0 truncate text-[13px] font-semibold text-white/95" data-tauri-drag-region="true">
+                                <bdi dir="auto">{sanitizeDisplayName(file.name)}</bdi>
+                            </span>
+                            {typeof currentIndex === 'number' && typeof totalItems === 'number' && totalItems > 0 && (
+                                <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-white/70">
+                                    {currentIndex + 1} / {totalItems}
+                                </span>
+                            )}
+                            <span className="hidden shrink-0 text-[11px] text-white/45 sm:inline">
+                                {i18n.t(localPath ? 'playback.offline_source' : 'playback.remote_source')}
+                            </span>
+                        </div>
+                    )}
+                    <div className="flex shrink-0 items-center gap-1">
+                        <button
+                            onClick={toggleFullscreen}
+                            className="viewer-control"
+                            title={isFullscreen ? i18n.t('viewer.exit_fullscreen_shortcut') : i18n.t('viewer.fullscreen_shortcut')}
+                            aria-label={isFullscreen ? i18n.t("workspace.exit_fullscreen") : i18n.t('viewer.enter_fullscreen')}
+                        >
+                            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                        </button>
+                        <button
+                            ref={closeRef}
+                            data-modal-autofocus
+                            onClick={onClose}
+                            className="viewer-control"
+                            title={i18n.t('viewer.close_shortcut')}
+                            aria-label={i18n.t('viewer.close_player')}
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+                    </div>
+                </header>
 
-                <button
-                    onClick={onNext}
-                    className={`viewer-navigation absolute end-2 top-1/2 z-10 -translate-y-1/2 ${isFullscreen ? 'end-4' : ''}`}
-                    title={i18n.t('viewer.next_shortcut')}
-                    aria-label={i18n.t('viewer.next_file')}
-                >
-                    <ChevronRight className="h-5 w-5 rtl:rotate-180" />
-                </button>
+                <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-[#06070b]">
+                    {onPrev && (
+                        <button
+                            onClick={onPrev}
+                            className="viewer-navigation absolute start-3 top-1/2 z-20 -translate-y-1/2"
+                            title={i18n.t('viewer.previous_shortcut')}
+                            aria-label={i18n.t('viewer.previous_file')}
+                        >
+                            <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
+                        </button>
+                    )}
 
-                <div className={`flex items-center justify-center overflow-hidden bg-black ${isFullscreen ? 'h-full w-full rounded-none shadow-none' : 'viewer-panel media-viewer-stage aspect-video w-full'}`}>
+                    {onNext && (
+                        <button
+                            onClick={onNext}
+                            className="viewer-navigation absolute end-3 top-1/2 z-20 -translate-y-1/2"
+                            title={i18n.t('viewer.next_shortcut')}
+                            aria-label={i18n.t('viewer.next_file')}
+                        >
+                            <ChevronRight className="h-5 w-5 rtl:rotate-180" />
+                        </button>
+                    )}
+
                     {streamFailed ? (
                         <div className="flex flex-col items-center gap-4 text-white">
                             <p role="alert">{i18n.t('viewer.stream_failed')}</p>
@@ -272,8 +300,8 @@ function NativeMediaPlayer({
                         </div>
                     ) : !streamUrl ? (
                         <div className="flex flex-col items-center gap-4 text-white">
-                            <div className="w-10 h-10 border-4 border-telegram-primary border-t-transparent rounded-full animate-spin"></div>
-                            <p>{i18n.t('viewer.preparing_stream')}</p>
+                            <div className="h-10 w-10 animate-spin rounded-full border-4 border-telegram-primary border-t-transparent" />
+                            <p className="text-sm text-white/75">{i18n.t('viewer.preparing_stream')}</p>
                         </div>
                     ) : isVideo ? (
                         <video
@@ -282,12 +310,12 @@ function NativeMediaPlayer({
                             controls
                             controlsList="nodownload"
                             autoPlay
-                            className="w-full h-full object-contain"
+                            className="h-full w-full object-contain"
                         />
                     ) : isAudio ? (
-                        <div className="flex h-full w-full flex-col items-center justify-center bg-viewer-canvas">
-                            <div className={`${isFullscreen ? 'w-32 h-32 mb-8' : 'media-viewer-audio-art'} rounded-xl bg-viewer-surface flex items-center justify-center`}>
-                                <svg xmlns="http://www.w3.org/2000/svg" className="w-1/2 h-1/2 text-telegram-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+                        <div className="flex h-full w-full flex-col items-center justify-center gap-6 bg-[#090a0f] p-8">
+                            <div className="flex h-28 w-28 items-center justify-center rounded-2xl bg-white/8 ring-1 ring-white/10">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-14 w-14 text-telegram-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
                             </div>
                             <audio ref={playback.attachMedia} src={streamUrl} controls autoPlay className="w-full max-w-md" />
                         </div>
@@ -296,35 +324,11 @@ function NativeMediaPlayer({
                     )}
                 </div>
 
-                {!isFullscreen && <div className="media-viewer-file-info w-full text-start">
-                    <p className="text-metadata text-white/45">
-                        {i18n.t(localPath ? 'playback.offline_source' : 'playback.remote_source')}
-                        {typeof currentIndex === 'number' && typeof totalItems === 'number' && totalItems > 0 && (
-                            <span className="ms-2">• {currentIndex + 1}/{totalItems}</span>
-                        )}
-                    </p>
-                </div>}
-
-                {!isFullscreen && <PlaybackControls playback={playback} />}
-
-                {/* Keyboard shortcut hints */}
-                {!isFullscreen && <div className="media-viewer-shortcuts flex flex-wrap items-center justify-center text-[10px] text-white/40 select-none">
-                    <span className="flex items-center gap-1">
-                        <kbd className="px-1 py-0.5 rounded bg-white/10 text-white/40 text-[9px] font-mono">← →</kbd> {i18n.t('viewer.navigate')}
-                    </span>
-                    <span className="flex items-center gap-1">
-                        <kbd className="px-1 py-0.5 rounded bg-white/10 text-white/40 text-[9px] font-mono">{i18n.t('viewer.space')}</kbd> {i18n.t('viewer.play_pause')}
-                    </span>
-                    <span className="flex items-center gap-1">
-                        <kbd className="px-1 py-0.5 rounded bg-white/10 text-white/40 text-[9px] font-mono">F</kbd> {i18n.t("workspace.fullscreen")}
-                    </span>
-                    <span className="flex items-center gap-1">
-                        <kbd className="px-1 py-0.5 rounded bg-white/10 text-white/40 text-[9px] font-mono">Esc</kbd> {i18n.t("common.close")}
-                    </span>
-                    <span className="flex items-center gap-1">
-                        <kbd className="px-1 py-0.5 rounded bg-white/10 text-white/40 text-[9px] font-mono">M</kbd> {i18n.t('viewer.mute')}
-                    </span>
-                </div>}
+                {!isFullscreen && (
+                    <div className="shrink-0 border-t border-white/10 bg-[#11131a]/95 px-4 py-2.5 backdrop-blur-md">
+                        <PlaybackControls playback={playback} />
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -648,31 +648,57 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
         setPreviewContextFiles(contextFiles);
         setPreviewContextIndex(contextIndex);
 
-        const isMedia = isMediaFile(file.name);
-        const isPdf = isPdfFile(file.name);
-        const isArchive = isArchiveFile(file.name);
+        const openInModalFallback = () => {
+            const isMedia = isMediaFile(file.name);
+            const isPdf = isPdfFile(file.name);
+            const isArchive = isArchiveFile(file.name);
 
-        if (isArchive) {
-            setArchiveViewFile(file);
-            setPreviewFile(null);
-            setPlayingFile(null);
-            setPdfFile(null);
-        } else if (isMedia) {
-            setPlayingFile(file);
-            setPreviewFile(null);
-            setPdfFile(null);
-            setArchiveViewFile(null);
-        } else if (isPdf) {
-            setPdfFile(file);
-            setPreviewFile(null);
-            setPlayingFile(null);
-            setArchiveViewFile(null);
-        } else {
-            setPreviewFile(file);
-            setPlayingFile(null);
-            setPdfFile(null);
-            setArchiveViewFile(null);
+            if (isArchive) {
+                setArchiveViewFile(file);
+                setPreviewFile(null);
+                setPlayingFile(null);
+                setPdfFile(null);
+            } else if (isMedia) {
+                setPlayingFile(file);
+                setPreviewFile(null);
+                setPdfFile(null);
+                setArchiveViewFile(null);
+            } else if (isPdf) {
+                setPdfFile(file);
+                setPreviewFile(null);
+                setPlayingFile(null);
+                setArchiveViewFile(null);
+            } else {
+                setPreviewFile(file);
+                setPlayingFile(null);
+                setPdfFile(null);
+                setArchiveViewFile(null);
+            }
+        };
+
+        // Open desktop previews (video, audio, image, PDF, archive) in a dedicated native window.
+        // Falls back to the in-window overlay in browser/E2E environments where cmd_open_preview_window is unavailable.
+        const isPlaywrightFixture = typeof window !== 'undefined' && '__desktopTest' in window;
+        if (!isPlaywrightFixture) {
+            const payload = JSON.stringify({
+                file,
+                contextFiles,
+                currentIndex: contextIndex >= 0 ? contextIndex : 0,
+                activeFolderId,
+                ownerId: accountId ?? undefined,
+                localPath,
+                restart: false,
+            });
+            void invoke('cmd_open_preview_window', {
+                payload,
+                title: sanitizeDisplayName(file.name),
+            }).catch(() => {
+                openInModalFallback();
+            });
+            return;
         }
+
+        openInModalFallback();
     };
 
     const runFirstFileGuideAction = (action: 'download' | 'open') => {
