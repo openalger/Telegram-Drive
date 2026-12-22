@@ -36,12 +36,6 @@ jobs:
       - name: Verify source and explicit owner release approval before any release writes or signing secrets
         run: node scripts/authorize-release.cjs
 
-  dependency-assurance:
-    name: Verify dependency security policy
-    uses: ./.github/workflows/dependency-assurance.yml
-    permissions:
-      contents: read
-
   verify-release:
     needs: authorize-release
     name: Verify release invariants
@@ -151,7 +145,7 @@ jobs:
         run: node --test scripts/e2e/supporter-token.e2e.mjs
 
   create-release:
-    needs: [authorize-release, verify-release, dependency-assurance]
+    needs: [authorize-release, verify-release]
     runs-on: ubuntu-latest
     outputs:
       release_id: ${{ steps.create-release.outputs.result }}

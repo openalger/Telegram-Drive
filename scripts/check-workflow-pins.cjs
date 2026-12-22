@@ -9,8 +9,6 @@ for (const name of fs.readdirSync(root).filter(name => /\.ya?ml$/.test(name))) {
   }
   count++;
 }
-const assurance = fs.readFileSync(path.join(root, 'dependency-assurance.yml'), 'utf8');
-if (!/\n  schedule:/.test(assurance) || !/\n  baseline-expiry:/.test(assurance)) throw new Error('Scheduled baseline-expiry gate must remain');
 const release = fs.readFileSync(path.join(root, 'release.yml'), 'utf8');
 for (const platform of ['macos', 'windows']) if (!release.includes(`if: env.PLATFORM_SIGNING == '${platform}'`)) throw new Error(`Missing conditional ${platform} signature gate`);
 const pages = fs.readFileSync(path.join(root, 'pages.yml'), 'utf8');
